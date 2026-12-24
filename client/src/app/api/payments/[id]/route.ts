@@ -71,15 +71,22 @@ export async function PATCH(
       ['groups', groupId, 'Guruh'],
       ['courses', courseId, 'Kurs'],
     ];
-    for (const [table, refId, label] of refChecks) {
-      if (!refId) continue;
-      const { data: ref } = await supabase
-        .from(table)
-        .select('id')
-        .eq('id', refId)
-        .eq('centerId', authUser.centerId)
-        .maybeSingle();
-      if (!ref) return NextResponse.json({ message: `${label} topilmadi` }, { status: 404 });
+    const refResults = await Promise.all(
+      refChecks
+        .filter(([, refId]) => refId)
+        .map(async ([table, refId, label]) => {
+          const { data, error } = await supabase
+            .from(table)
+            .select('id')
+            .eq('id', refId as string)
+            .eq('centerId', authUser.centerId)
+            .maybeSingle();
+          return { label, found: !!data, error };
+        })
+    );
+    for (const { label, found, error } of refResults) {
+      if (error) return serverErrorResponse(error);
+      if (!found) return NextResponse.json({ message: `${label} topilmadi` }, { status: 404 });
     }
 
     const { data: current } = await supabase
