@@ -136,8 +136,6 @@ export const en = {
   roleTeacher: 'TEACHER',
   roleAdmin: 'ADMIN',
   myGroups: 'My Groups',
-  backToDeveloper: '← Developer',
-  backToDeveloperTooltip: 'Return to developer panel',
   switchToDark: 'Switch to dark mode',
   switchToLight: 'Switch to light mode',
   collapseSidebar: 'Collapse sidebar',

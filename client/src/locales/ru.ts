@@ -136,8 +136,6 @@ export const ru = {
   roleTeacher: 'ПРЕПОДАВАТЕЛЬ',
   roleAdmin: 'АДМИНИСТРАТОР',
   myGroups: 'Мои группы',
-  backToDeveloper: '← Разработчик',
-  backToDeveloperTooltip: 'Вернуться в панель разработчика',
   switchToDark: 'Переключить на темный режим',
   switchToLight: 'Переключить на светлый режим',
   collapseSidebar: 'Свернуть панель',

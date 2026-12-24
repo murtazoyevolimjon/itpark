@@ -136,8 +136,6 @@ export const uz = {
   roleTeacher: 'O\'QITUVCHI',
   roleAdmin: 'ADMIN',
   myGroups: 'Mening guruhlarim',
-  backToDeveloper: '← Dasturchi',
-  backToDeveloperTooltip: 'Dasturchi paneliga qaytish',
   switchToDark: 'Tungi rejimga o\'tish',
   switchToLight: 'Kunduzgi rejimga o\'tish',
   collapseSidebar: 'Sidebar\'ni yig\'ish',
