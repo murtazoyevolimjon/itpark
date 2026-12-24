@@ -58,11 +58,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Only students enrolled in this group can be marked, with a valid status, once each
-    const { data: memberRows } = await supabase
+    const { data: memberRows, error: memberError } = await supabase
       .from('student_groups')
       .select('studentId')
       .eq('groupId', groupId)
       .eq('centerId', authUser.centerId);
+    if (memberError) return serverErrorResponse(memberError);
     const memberIds = new Set((memberRows || []).map((m: any) => m.studentId));
     const seen = new Set<string>();
     for (const rec of records) {
@@ -79,12 +80,14 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Check existing attendances for this group on this date
-    const { data: existingGroupAttendances } = await supabase
+    const { data: existingGroupAttendances, error: existingError } = await supabase
       .from('attendances')
-      .select('id, studentId, status, note')
+      .select('id, studentId, date, status, note')
       .eq('groupId', groupId)
       .gte('date', startOfDay)
       .lte('date', endOfDay);
+
+    if (existingError) return serverErrorResponse(existingError);
 
     const hasExistingGroupAttendance =
       Array.isArray(existingGroupAttendances) && existingGroupAttendances.length > 0;
@@ -140,7 +143,7 @@ export async function POST(req: NextRequest) {
       (existingGroupAttendances || []).map((att) => [att.studentId, att])
     );
     const nowIso = new Date().toISOString();
-    const lateUpdates: { id: string; note: string }[] = [];
+    const lateUpdates: any[] = [];
     const newInserts: any[] = [];
 
     for (const rec of records) {
@@ -156,7 +159,16 @@ export async function POST(req: NextRequest) {
             );
           }
 
-          lateUpdates.push({ id: existing.id, note: rec.note.trim() });
+          lateUpdates.push({
+            id: existing.id,
+            studentId: rec.studentId,
+            groupId,
+            date: existing.date,
+            status: 'KECHIKKAN',
+            note: rec.note.trim(),
+            centerId: authUser.centerId,
+            updatedAt: nowIso,
+          });
         }
         // All other transitions on existing records (e.g. KELGAN -> KELMAGAN) are strictly prohibited
       } else {
@@ -174,22 +186,18 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Apply all changes at once: one bulk insert + parallel updates
-    await Promise.all([
-      newInserts.length > 0
-        ? supabase
-            .from('attendances')
-            .upsert(newInserts, { onConflict: 'studentId,groupId,date', ignoreDuplicates: true })
-        : Promise.resolve(),
-      ...lateUpdates.map((u) =>
-        supabase
-          .from('attendances')
-          .update({ status: 'KECHIKKAN', note: u.note, updatedAt: nowIso })
-          .eq('id', u.id)
-      ),
-    ]);
-
-    await markBillingStart(supabase, groupId, newInserts.map((r) => r.studentId), startOfDay);
+    // One request for all new rows and one for all late marks; a failed write must never look saved
+    if (newInserts.length > 0) {
+      const { error: insertErr } = await supabase
+        .from('attendances')
+        .upsert(newInserts, { onConflict: 'studentId,groupId,date', ignoreDuplicates: true });
+      if (insertErr) return serverErrorResponse(insertErr);
+      await markBillingStart(supabase, groupId, newInserts.map((r) => r.studentId), startOfDay);
+    }
+    if (lateUpdates.length > 0) {
+      const { error: lateErr } = await supabase.from('attendances').upsert(lateUpdates, { onConflict: 'id' });
+      if (lateErr) return serverErrorResponse(lateErr);
+    }
 
     const updatedCount = lateUpdates.length + newInserts.length;
 
