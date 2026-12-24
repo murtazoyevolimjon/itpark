@@ -76,6 +76,36 @@ export async function sendTelegramMessage(
   }
 }
 
+/** Stores the chat ID on an already loaded student (one write, no extra read) */
+async function saveTelegramLink(
+  supabase: any,
+  student: any,
+  chatId: string | number,
+  username: string | undefined,
+  isParent: boolean
+): Promise<{ success: boolean; studentName?: string; message?: string }> {
+  const creds = parseStudentCreds(student.passportSeries, student.phone);
+  const newChatId = String(chatId);
+
+  const { error } = await supabase
+    .from('students')
+    .update({
+      passportSeries: serializeStudentCreds(
+        creds.login,
+        creds.password,
+        creds.subject || '',
+        isParent ? creds.tgChatId : newChatId,
+        username ? username.replace('@', '') : creds.tgUser,
+        isParent ? newChatId : creds.parentTgChatId
+      ),
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', student.id);
+
+  if (error) return { success: false, message: error.message };
+  return { success: true, studentName: `${student.firstName} ${student.lastName}`.trim() };
+}
+
 /**
  * Link a student's Telegram chat ID by student ID
  */
@@ -97,33 +127,7 @@ export async function linkStudentTelegram(
       return { success: false, message: "O'quvchi topilmadi" };
     }
 
-    const creds = parseStudentCreds(student.passportSeries, student.phone);
-    const newChatId = String(chatId);
-    const newUsername = username ? username.replace('@', '') : creds.tgUser;
-
-    const updatedPassportSeries = serializeStudentCreds(
-      creds.login,
-      creds.password,
-      creds.subject || '',
-      isParent ? creds.tgChatId : newChatId,
-      newUsername,
-      isParent ? newChatId : creds.parentTgChatId
-    );
-
-    const { error: updateErr } = await supabase
-      .from('students')
-      .update({
-        passportSeries: updatedPassportSeries,
-        updatedAt: new Date().toISOString(),
-      })
-      .eq('id', studentId);
-
-    if (updateErr) {
-      return { success: false, message: updateErr.message };
-    }
-
-    const fullName = `${student.firstName} ${student.lastName}`.trim();
-    return { success: true, studentName: fullName };
+    return await saveTelegramLink(supabase, student, chatId, username, isParent);
   } catch (err: any) {
     return { success: false, message: err.message };
   }
@@ -159,17 +163,16 @@ export async function linkTelegramByPhone(
     }
 
     // One phone can belong to several students (siblings share a parent's number): link them all
-    const linkedNames: string[] = [];
-    for (const student of students) {
-      const digits = (v?: string | null) => (v || '').replace(/\D/g, '');
+    const digits = (v?: string | null) => (v || '').replace(/\D/g, '');
+    const results = await Promise.all(students.map((student) => {
       const isParentMatch =
         (digits(student.fatherPhone) !== '' && digits(student.fatherPhone).endsWith(last9)) ||
         (digits(student.motherPhone) !== '' && digits(student.motherPhone).endsWith(last9));
       const isOwnMatch = digits(student.phone) !== '' && digits(student.phone).endsWith(last9);
 
-      const linkRes = await linkStudentTelegram(student.id, chatId, username, isParentMatch && !isOwnMatch);
-      if (linkRes.success && linkRes.studentName) linkedNames.push(linkRes.studentName);
-    }
+      return saveTelegramLink(supabase, student, chatId, username, isParentMatch && !isOwnMatch);
+    }));
+    const linkedNames = results.filter((r) => r.success && r.studentName).map((r) => r.studentName as string);
 
     if (linkedNames.length === 0) {
       return { success: false, message: 'Ulashda xatolik yuz berdi' };
