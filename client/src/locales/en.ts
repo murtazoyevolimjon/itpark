@@ -1,5 +1,5 @@
 export const en = {
-  appName: 'EduCRM',
+  appName: 'EDU CRM',
   tagline: 'Modern SaaS CRM system for educational centers',
 
   // Common

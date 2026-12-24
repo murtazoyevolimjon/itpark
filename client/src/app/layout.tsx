@@ -15,12 +15,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Markaz CRM — O'quv Markazlari Uchun Aqlli Boshqaruv Tizimi va AI Davomat",
-    template: "%s | Markaz CRM Platform",
+    default: "EDU CRM — O'quv Markazlari Uchun Aqlli Boshqaruv Tizimi va AI Davomat",
+    template: "%s | EDU CRM",
   },
   description:
     "O'quv markazlar, til maktablari (IELTS, CEFR), IT akademiyalar va repetitorlik markazlari uchun professional CRM tizimi. Sun'iy intellekt (AI) yordamchi, 1-klikda davomat, guruhlar jadvali, to'lovlar, kassa va qarzdorlik nazorati.",
-  applicationName: 'Markaz CRM Platform',
+  applicationName: 'EDU CRM',
   authors: [
     {
       name: 'Olimjon Murtazoyev',
@@ -34,6 +34,8 @@ export const metadata: Metadata = {
     "crm dasturi o'quv markaz uchun",
     "it park crm",
     "markaz crm",
+    "edu crm",
+    "educrm",
     "crm tizimi uzbekistan",
     "o'quv markazi avtomatlashtirish",
     "kunlik davomat dasturi",
@@ -54,7 +56,7 @@ export const metadata: Metadata = {
   ],
   referrer: 'origin-when-cross-origin',
   creator: 'Olimjon Murtazoyev',
-  publisher: 'Markaz CRM Platform',
+  publisher: 'EDU CRM',
   formatDetection: {
     email: false,
     address: false,
@@ -64,17 +66,17 @@ export const metadata: Metadata = {
     canonical: siteUrl,
   },
   openGraph: {
-    title: "Markaz CRM — O'quv Markazlari Uchun Aqlli Boshqaruv Tizimi",
+    title: "EDU CRM — O'quv Markazlari Uchun Aqlli Boshqaruv Tizimi",
     description:
       "Barcha turdagi o'quv markazlar, til maktablari va IT akademiyalar uchun yagona aqlli CRM: Sun'iy Intellekt (AI), 1-klikda davomat, kassa va talabalar boshqaruvi.",
     url: siteUrl,
-    siteName: 'Markaz CRM Platform',
+    siteName: 'EDU CRM',
     images: [
       {
         url: '/crm-logo.png',
         width: 800,
         height: 800,
-        alt: 'Markaz CRM Logo',
+        alt: 'EDU CRM Logo',
       },
     ],
     locale: 'uz_UZ',
@@ -82,7 +84,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Markaz CRM — O'quv Markazlari Uchun Aqlli Boshqaruv Tizimi",
+    title: "EDU CRM — O'quv Markazlari Uchun Aqlli Boshqaruv Tizimi",
     description:
       "O'quv markazlar, til maktablari va IT akademiyalar uchun yagona aqlli CRM va AI davomat tizimi.",
     images: ['/crm-logo.png'],
@@ -110,7 +112,7 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Markaz CRM Platform',
+  name: 'EDU CRM',
   operatingSystem: 'All (Web, Android, iOS, Windows, macOS)',
   applicationCategory: 'BusinessApplication, EducationalApplication',
   description:
@@ -144,7 +146,7 @@ const faqJsonLd = {
   mainEntity: [
     {
       '@type': 'Question',
-      name: "Markaz CRM qaysi turdagi o'quv markazlariga mos keladi?",
+      name: "EDU CRM qaysi turdagi o'quv markazlariga mos keladi?",
       acceptedAnswer: {
         '@type': 'Answer',
         text: "Tizim barcha ta'lim yo'nalishlariga moslashtirilgan: xorijiy til markazlari (IELTS, CEFR, Ingliz, Rus, Koreys), IT va dasturlash akademiyalari, abituriyent tayyorlov markazlari, maktab fanlari, bolalar to'garaklari va repetitorlar uchun 100% qulay.",

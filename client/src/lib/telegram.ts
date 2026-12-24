@@ -1,5 +1,5 @@
 /**
- * Telegram Bot Service for Markaz CRM
+ * Telegram Bot Service for EDU CRM
  * Official bot: @crm_olimjonbot
  */
 import { createServerSupabaseClient } from './supabase/server';

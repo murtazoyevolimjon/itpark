@@ -92,7 +92,7 @@ export const AIAssistant: React.FC = () => {
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let welcomeText = `Assalomu alaykum! Men "Markaz CRM AI Yordamchisi"man. Markazingizdagi o'quvchilar, guruhlar, davomat, moliyaviy balans, qarzdorliklar va ustozlar yuklamasi bo'yicha tahlillar beraman.`;
+    let welcomeText = `Assalomu alaykum! Men "EDU CRM AI Yordamchisi"man. Markazingizdagi o'quvchilar, guruhlar, davomat, moliyaviy balans, qarzdorliklar va ustozlar yuklamasi bo'yicha tahlillar beraman.`;
     if (role === 'TEACHER') {
       welcomeText = `Assalomu alaykum, Ustoz! Men sizning AI dars va metodika yordamchingizman 🎓. Biriktirilgan guruhlaringiz, talabalar davomati, dars metodikasi va yangi amaliy mashqlar bo'yicha savollaringizga mamnuniyat bilan javob beraman.`;
     } else if (role === 'SUPERADMIN') {
@@ -417,7 +417,7 @@ export const AIAssistant: React.FC = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h2 style={{ fontSize: '22px', fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
-                Markaz CRM AI Yordamchisi
+                EDU CRM AI Yordamchisi
               </h2>
               <span
                 style={{

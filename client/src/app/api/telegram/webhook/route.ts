@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
         if (linkRes.success) {
           await sendTelegramMessage(
             chatId,
-            `🎉 <b>Assalomu alaykum, ${esc(linkRes.studentName)}!</b>\n\nSizning Telegram hisobingiz <b>Markaz CRM</b> platformasiga muvaffaqiyatli ulandi!\n\nEndi barcha dars davomati, oylik to'lovlar va markaz xabarlari to'g'ridan-to'g'ri shu botga yuboriladi. 🚀`,
+            `🎉 <b>Assalomu alaykum, ${esc(linkRes.studentName)}!</b>\n\nSizning Telegram hisobingiz <b>EDU CRM</b> platformasiga muvaffaqiyatli ulandi!\n\nEndi barcha dars davomati, oylik to'lovlar va markaz xabarlari to'g'ridan-to'g'ri shu botga yuboriladi. 🚀`,
             { reply_markup: { remove_keyboard: true } }
           );
           return NextResponse.json({ ok: true });
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       // Default welcome when user simply opens the bot
       await sendTelegramMessage(
         chatId,
-        `👋 <b>Assalomu alaykum, ${esc(firstName || 'foydalanuvchi')}!</b>\n\n<b>Markaz CRM Xabarnoma Botiga</b> xush kelibsiz! 🤖\n\nUshbu bot orqali o'quv markazidagi dars davomati, oylik to'lov kvitansiyalari va dars eslatmalarini real vaqtda kuzatib borishingiz mumkin.\n\n👇 <b>Profilingizni ulash uchun quyidagi tugmani bosing:</b>`,
+        `👋 <b>Assalomu alaykum, ${esc(firstName || 'foydalanuvchi')}!</b>\n\n<b>EDU CRM Xabarnoma Botiga</b> xush kelibsiz! 🤖\n\nUshbu bot orqali o'quv markazidagi dars davomati, oylik to'lov kvitansiyalari va dars eslatmalarini real vaqtda kuzatib borishingiz mumkin.\n\n👇 <b>Profilingizni ulash uchun quyidagi tugmani bosing:</b>`,
         {
           reply_markup: {
             keyboard: [
@@ -171,7 +171,7 @@ export async function GET() {
   return NextResponse.json({
     status: 'ACTIVE',
     bot: `@${botUsername}`,
-    service: 'Markaz CRM Telegram Notification Webhook',
+    service: 'EDU CRM Telegram Notification Webhook',
     timestamp: new Date().toISOString(),
   });
 }

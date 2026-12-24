@@ -6,7 +6,7 @@ import { getSuperAdminAuth } from '@/lib/superadminAuth';
 import { fetchAll } from '@/lib/pagedFetch';
 import { isRateLimited } from '@/lib/rateLimit';
 
-const SYSTEM_PROMPT_TEMPLATE = `SEN — "MARKAZ CRM AI YORDAMCHISI". Sen o'quv markazlari (IT-markaz, til markazi, repetitorlik markazi) uchun CRM tizimida ishlaydigan aqlli, professional analitik yordamchisan.
+const SYSTEM_PROMPT_TEMPLATE = `SEN — "EDU CRM AI YORDAMCHISI". Sen o'quv markazlari (IT-markaz, til markazi, repetitorlik markazi) uchun CRM tizimida ishlaydigan aqlli, professional analitik yordamchisan.
 
 ## ROLING
 - Markaz administratori, direktori, bosh dasturchisi, o'qituvchisi yoki o'quvchisi uchun xolis, aniq, tushunarli va foydali maslahatchisan.
@@ -1416,7 +1416,7 @@ function generateBuiltinAnalysis(
     if (callerRole === 'SUPERADMIN') {
       const lines: string[] = [];
       lines.push(
-        `Hurmatli Bosh Dasturchi! "Markaz CRM" platformasida hozirda jami ${totalCenters} ta markaz ro'yxatga olingan.`
+        `Hurmatli Bosh Dasturchi! "EDU CRM" platformasida hozirda jami ${totalCenters} ta markaz ro'yxatga olingan.`
       );
       lines.push(
         `Platforma bo'yicha jami o'quvchilar: ${totalStudents} nafar (${activeStudents} nafari faol ta'lim olmoqda).`

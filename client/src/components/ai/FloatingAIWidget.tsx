@@ -125,7 +125,7 @@ export const FloatingAIWidget: React.FC = () => {
         {
           id: 'welcome',
           role: 'assistant',
-          content: `Assalomu alaykum! Men Markaz CRM AI yordamchisiman.\nSiz hozir "${context.label}" bo'limidasiz. Qanday ma'lumot tahlilini xohlaysiz? Quyidagi tayyor tugmalardan foydalanishingiz yoki savol yozishingiz mumkin.`,
+          content: `Assalomu alaykum! Men EDU CRM AI yordamchisiman.\nSiz hozir "${context.label}" bo'limidasiz. Qanday ma'lumot tahlilini xohlaysiz? Quyidagi tayyor tugmalardan foydalanishingiz yoki savol yozishingiz mumkin.`,
           source: 'builtin_engine',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },

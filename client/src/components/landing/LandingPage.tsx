@@ -148,8 +148,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
       <header className={`${styles.nav} ${scrolled ? styles.navScrolled : ''}`}>
         <div className={styles.navInner}>
           <a className={styles.brand} href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            <img src="/crm-logo.png" alt="EduCRM" className={styles.brandLogo} />
-            <span className={styles.brandText}>Edu<b>CRM</b></span>
+            <img src="/crm-logo.png" alt="EDU CRM" className={styles.brandLogo} />
+            <span className={styles.brandText}>EDU <b>CRM</b></span>
           </a>
 
           <nav className={styles.navLinks}>
@@ -452,10 +452,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
         <div className={styles.footerInner}>
           <span className={styles.footerBrand}>
             <img src="/crm-logo.png" alt="" className={styles.brandLogoSmall} />
-            EduCRM
+            EDU CRM
           </span>
           <span className={styles.footerNote}>
-            © {new Date().getFullYear()} EduCRM. {tx.footer} · {tx.developer}: Olimjon Murtazoyev
+            © {new Date().getFullYear()} EDU CRM. {tx.footer} · {tx.developer}: Olimjon Murtazoyev
           </span>
         </div>
       </footer>
