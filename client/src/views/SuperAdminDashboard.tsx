@@ -90,7 +90,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Query: Centers
-  const { data: centersData, isLoading, refetch } = useQuery({
+  const { data: centersData, isLoading, isError, refetch } = useQuery({
     queryKey: ['superadmin', 'centers'],
     queryFn: superadminApi.getCenters,
   });
@@ -694,7 +694,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 <div className={styles.storageTableList}>
                   {([
                     { key: 'students', label: "O'quvchilar", color: '#60a5fa' },
-                    { key: 'attendance', label: 'Davomat', color: '#34d399' },
+                    { key: 'attendances', label: 'Davomat', color: '#34d399' },
                     { key: 'payments', label: "To'lovlar", color: '#a78bfa' },
                     { key: 'groups', label: 'Guruhlar', color: '#f472b6' },
                     { key: 'teachers', label: "O'qituvchilar", color: '#fb923c' },
@@ -747,6 +747,18 @@ export const SuperAdminDashboard: React.FC = () => {
           {isLoading ? (
             <div className={styles.emptyState}>
               <p className={styles.emptyStateSub}>Markazlar yuklanmoqda...</p>
+            </div>
+          ) : isError && !centersData ? (
+            <div className={styles.emptyState} role="alert">
+              <AlertTriangle size={40} color="#f59e0b" />
+              <div className={styles.emptyStateTitle}>Ma&apos;lumotlar bazasiga ulanib bo&apos;lmadi</div>
+              <p className={styles.emptyStateSub}>
+                Bu markazlar o&apos;chganini bildirmaydi. Supabase loyihasi to&apos;xtatilmaganini tekshiring.
+              </p>
+              <button type="button" className={styles.secondaryBtn} onClick={() => refetch()}>
+                <RefreshCw size={16} />
+                <span>Qayta urinish</span>
+              </button>
             </div>
           ) : filteredCenters.length === 0 ? (
             <div className={styles.emptyState}>

@@ -1,8 +1,5 @@
 /**
- * Homework (teacher tasks and student submissions) is switched off: uploaded files filled the free-plan
- * database. The pages stay visible and existing items can be viewed or deleted, but nothing new can be
- * created or graded. To bring it back, set this to true (and deploy).
+ * Sections the centers do not need for now: finance, employees, the AI assistant and the teacher salary page.
+ * They are only hidden from the menus; the pages and their data stay. Set this to true (and deploy) to show them.
  */
-export const HOMEWORK_ENABLED = false;
-
-export const HOMEWORK_OFF_NOTICE = "Uyga vazifa bo'limi hozircha ishlamaydi. Yangi vazifa qo'shib bo'lmaydi.";
+export const EXTRA_SECTIONS_ENABLED = false;

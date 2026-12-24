@@ -11,7 +11,6 @@ import {
   LayoutGrid,
   GraduationCap,
   CalendarCheck,
-  BookOpen,
   Bell,
   Moon,
   Sun,
@@ -25,6 +24,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { FloatingAIWidget } from '../ai/FloatingAIWidget';
+import { EXTRA_SECTIONS_ENABLED } from '../../lib/featureFlags';
 import styles from './TeacherLayout.module.css';
 
 interface TeacherLayoutProps {
@@ -66,13 +66,11 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
 
   const isProfileActive = pathname.startsWith('/teacher/profile');
   const isAttendanceActive = pathname.startsWith('/teacher/attendance');
-  const isHomeworkActive = pathname.startsWith('/teacher/homework');
   const isAiActive = pathname.startsWith('/teacher/ai') || pathname === '/ai-assistant';
   const isSalaryActive = pathname.startsWith('/teacher/salary');
   const isGroupsActive =
     (pathname.startsWith('/teacher/groups') || pathname === '/teacher') &&
     !isAttendanceActive &&
-    !isHomeworkActive &&
     !isProfileActive &&
     !isAiActive &&
     !isSalaryActive;
@@ -108,27 +106,24 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
       number: '03',
       isActive: isAttendanceActive,
     },
-    {
-      label: dict.teacher?.homework || 'Uyga vazifa',
-      href: '/teacher/homework',
-      icon: BookOpen,
-      number: '04',
-      isActive: isHomeworkActive,
-    },
-    {
-      label: dict.teacher?.aiAssistant || 'AI Yordamchi',
-      href: '/teacher/ai',
-      icon: Sparkles,
-      number: '05',
-      isActive: isAiActive,
-    },
-    {
-      label: dict.teacher?.salary || 'Mening maoshim',
-      href: '/teacher/salary',
-      icon: Wallet,
-      number: '06',
-      isActive: isSalaryActive,
-    },
+    ...(EXTRA_SECTIONS_ENABLED
+      ? [
+          {
+            label: dict.teacher?.aiAssistant || 'AI Yordamchi',
+            href: '/teacher/ai',
+            icon: Sparkles,
+            number: '04',
+            isActive: isAiActive,
+          },
+          {
+            label: dict.teacher?.salary || 'Mening maoshim',
+            href: '/teacher/salary',
+            icon: Wallet,
+            number: '05',
+            isActive: isSalaryActive,
+          },
+        ]
+      : []),
   ];
 
   const langOptions: { id: Language; label: string; short: string; Flag: React.FC<{ size?: number }> }[] = [
@@ -248,7 +243,7 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
                 <Bell size={18} />
               </button>
 
-              <Link
+              {EXTRA_SECTIONS_ENABLED && <Link
                 href="/teacher/ai"
                 className={styles.iconBtn}
                 title="AI Yordamchi"
@@ -256,7 +251,7 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
                 style={{ color: '#6366f1' }}
               >
                 <Sparkles size={18} />
-              </Link>
+              </Link>}
 
               <button
                 className={styles.iconBtn}
@@ -344,7 +339,7 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
           <main className={styles.pageBody}>{children}</main>
         </div>
       </div>
-      <FloatingAIWidget />
+      {EXTRA_SECTIONS_ENABLED && <FloatingAIWidget />}
     </div>
   );
 };

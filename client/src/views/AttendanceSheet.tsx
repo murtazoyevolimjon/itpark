@@ -14,10 +14,8 @@ import {
   CheckCheck,
   AlertCircle,
   AlertTriangle,
-  Info,
   ChevronLeft,
   ChevronRight,
-  Calendar,
   Phone,
 } from 'lucide-react';
 import { formatDate } from '../utils/formatDate';
@@ -41,7 +39,7 @@ import { AttendanceStatus } from '../types';
 import { formatPhone } from '../utils/phoneMask';
 import {
   getTashkentDateString,
-  checkAttendanceTimeEligibility,
+  checkAttendanceDate,
 } from '../utils/attendanceTime';
 import { LessonTopicSelect } from '../components/ui/LessonTopicSelect/LessonTopicSelect';
 import { useLanguage } from '../hooks/useLanguage';
@@ -68,14 +66,22 @@ const checkIsClassDay = (group: any, dateStr: string): boolean => {
   return false;
 };
 
-export const TeacherAttendance: React.FC = () => {
+interface AttendanceSheetProps {
+  /** Where the "back" button leads */
+  backHref?: string;
+  /** Inside a group page the group is already known: no header and no group picker */
+  fixedGroupId?: string;
+}
+
+/** The one attendance screen, used by both the admin and the teacher panel. */
+export const AttendanceSheet: React.FC<AttendanceSheetProps> = ({ backHref = '/teacher', fixedGroupId }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { success, error } = useToast();
   const { dict } = useLanguage();
 
-  const queryGroupId = searchParams.get('groupId') || '';
+  const queryGroupId = fixedGroupId || searchParams.get('groupId') || '';
 
   const todayStr = useMemo(() => getTashkentDateString(), []);
   const minAllowedDate = useMemo(() => {
@@ -100,19 +106,22 @@ export const TeacherAttendance: React.FC = () => {
   } | null>(null);
   const [lateReason, setLateReason] = useState<string>('');
 
-  // Fetch only this teacher's groups
-  const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
-    queryKey: ['teacherGroupsAttendance'],
-    queryFn: () => groupsApi.getAll({ limit: 100 }),
+  // The server returns every group to an admin and only their own groups to a teacher
+  const { data: groupsData } = useQuery({
+    queryKey: ['attendanceGroups'],
+    queryFn: () => groupsApi.getAll({ limit: 1000 }),
+    enabled: !fixedGroupId,
   });
 
   const groups = groupsData?.data || [];
 
   // Select group if passed in query param or pick first
   useEffect(() => {
-    if (queryGroupId) {
-      setSelectedGroupId(queryGroupId);
-    } else if (groups.length > 0 && !selectedGroupId) {
+    if (queryGroupId) setSelectedGroupId(queryGroupId);
+  }, [queryGroupId]);
+
+  useEffect(() => {
+    if (!queryGroupId && !selectedGroupId && groups.length > 0) {
       setSelectedGroupId(groups[0].id);
     }
   }, [groups, queryGroupId, selectedGroupId]);
@@ -133,6 +142,8 @@ export const TeacherAttendance: React.FC = () => {
     queryKey: ['teacherExistingAttendance', selectedGroupId, attendanceDate],
     queryFn: () => attendanceApi.getByGroup(selectedGroupId, attendanceDate),
     enabled: !!selectedGroupId && !!attendanceDate,
+    // The admin and the teacher may have the same lesson open: show what the other one saved
+    refetchInterval: 30_000,
   });
 
   // Map of saved attendances: studentId -> { status, note }
@@ -236,10 +247,15 @@ export const TeacherAttendance: React.FC = () => {
     }
   }, [attendanceDate, selectedGroupId, hasAnySavedAttendance, savedTopicNote, latestLessonTopic]);
 
-  // Time eligibility check for taking initial attendance on this group & date
-  const timeEligibility = useMemo(() => {
-    return checkAttendanceTimeEligibility(attendanceDate, groupDetail);
-  }, [attendanceDate, groupDetail]);
+  // Attendance is taken today, at any hour
+  const eligibility = useMemo(() => checkAttendanceDate(attendanceDate), [attendanceDate]);
+
+  // Students without a saved record: everyone at first, later only those added to the group afterwards
+  const unsavedStudents = useMemo(
+    () => (groupDetail?.studentGroups || []).filter((sg: any) => sg.student && !savedAttendancesMap[sg.student.id]),
+    [groupDetail, savedAttendancesMap]
+  );
+  const canSave = eligibility.canTakeAttendance && unsavedStudents.length > 0;
 
   // Initialize student statuses for initial taking
   useEffect(() => {
@@ -276,6 +292,11 @@ export const TeacherAttendance: React.FC = () => {
       queryClient.invalidateQueries({
         queryKey: ['teacherDashboardStats'],
       });
+      queryClient.invalidateQueries({ queryKey: ['dashboardAttendance'] });
+      queryClient.invalidateQueries({ queryKey: ['groupAttendance', selectedGroupId] });
+      queryClient.invalidateQueries({ queryKey: ['groupAttendanceHistory', selectedGroupId] });
+      queryClient.invalidateQueries({ queryKey: ['teacherGroupDetail', selectedGroupId] });
+      queryClient.invalidateQueries({ queryKey: ['group', selectedGroupId] });
       refetchAttendance();
     },
     onError: (err: any) => {
@@ -285,7 +306,7 @@ export const TeacherAttendance: React.FC = () => {
 
   // Handle changing status when taking NEW attendance
   const handleInitialStatusChange = (studentId: string, status: AttendanceStatus) => {
-    if (hasAnySavedAttendance || !timeEligibility.canTakeAttendance) return;
+    if (savedAttendancesMap[studentId] || !eligibility.canTakeAttendance) return;
     setStudentStatuses((prev) => ({
       ...prev,
       [studentId]: status,
@@ -294,7 +315,7 @@ export const TeacherAttendance: React.FC = () => {
 
   // Mark all as KELGAN (only when taking initial attendance)
   const handleMarkAllPresent = () => {
-    if (hasAnySavedAttendance || !timeEligibility.canTakeAttendance) return;
+    if (hasAnySavedAttendance || !eligibility.canTakeAttendance) return;
     if (!groupDetail?.studentGroups) return;
 
     const allPresent: Record<string, AttendanceStatus> = {};
@@ -309,13 +330,8 @@ export const TeacherAttendance: React.FC = () => {
 
   // Save Initial Attendance (Can only be done ONCE)
   const handleSaveInitialAttendance = () => {
-    if (hasAnySavedAttendance) {
-      error("Ushbu sana uchun davomat allaqachon saqlangan va qayta olib bo'lmaydi!");
-      return;
-    }
-
-    if (!timeEligibility.canTakeAttendance) {
-      error(timeEligibility.message);
+    if (!eligibility.canTakeAttendance) {
+      error(eligibility.message);
       return;
     }
 
@@ -324,20 +340,23 @@ export const TeacherAttendance: React.FC = () => {
       return;
     }
 
-    const students = groupDetail?.studentGroups || [];
-    if (students.length === 0) {
+    if (!groupDetail?.studentGroups?.length) {
       error("Ushbu guruhda o'quvchilar mavjud emas");
+      return;
+    }
+    if (unsavedStudents.length === 0) {
+      error("Ushbu sana uchun davomat allaqachon saqlangan va qayta olib bo'lmaydi!");
       return;
     }
 
     // Dars mavzusi majburiy tekshiruvi
-    if (!attendanceTopic.trim()) {
+    if (!hasAnySavedAttendance && !attendanceTopic.trim()) {
       setTopicError(true);
       error("Dars mavzusini tanlash yoki yozish majburiy! Mavzusiz davomat olib bo'lmaydi.");
       return;
     }
 
-    const records = students.map((sg: any) => ({
+    const records = unsavedStudents.map((sg: any) => ({
       studentId: sg.student.id,
       status: studentStatuses[sg.student.id] || 'KELGAN',
       note: attendanceTopic.trim(),
@@ -438,8 +457,9 @@ export const TeacherAttendance: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+        {!fixedGroupId && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Button variant="outline" size="sm" onClick={() => router.push('/teacher')}>
+          <Button variant="outline" size="sm" onClick={() => router.push(backHref)}>
             <ArrowLeft size={16} /> {dict.teacher?.back || 'Orqaga'}
           </Button>
           <div>
@@ -451,6 +471,7 @@ export const TeacherAttendance: React.FC = () => {
             </p>
           </div>
         </div>
+        )}
 
         {/* Live Counters */}
         {studentsList.length > 0 && (
@@ -478,14 +499,14 @@ export const TeacherAttendance: React.FC = () => {
             alignItems: 'flex-start',
           }}
         >
-          <GroupCardSelect
+          {!fixedGroupId && <GroupCardSelect
             label="Guruhni tanlang"
             groups={groups}
             value={selectedGroupId}
             onChange={(newId) => setSelectedGroupId(newId)}
             placeholder="Guruhni tanlang"
             searchPlaceholder="Guruh, fan yoki dars vaqti bo'yicha qidirish..."
-          />
+          />}
           <div>
             <div
               style={{
@@ -565,8 +586,8 @@ export const TeacherAttendance: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick select chips for teacher's groups */}
-        {groups.length > 1 && (
+        {/* Quick select chips: only while the list is short enough to scan */}
+        {groups.length > 1 && groups.length <= 12 && (
           <div
             style={{
               display: 'flex',
@@ -743,50 +764,24 @@ export const TeacherAttendance: React.FC = () => {
               )}
             </div>
           </div>
-        ) : !timeEligibility.canTakeAttendance ? (
-          /* TIME RESTRICTION OR PAST DATE BANNER */
+        ) : !eligibility.canTakeAttendance ? (
+          /* PAST OR FUTURE DATE BANNER */
           <div
             style={{
               padding: '14px 18px',
               borderRadius: '12px',
-              background: timeEligibility.status === 'TIME_EXPIRED' || timeEligibility.status === 'PAST_DATE'
-                ? 'rgba(239, 68, 68, 0.08)'
-                : 'rgba(245, 158, 11, 0.08)',
-              border: timeEligibility.status === 'TIME_EXPIRED' || timeEligibility.status === 'PAST_DATE'
-                ? '1px solid rgba(239, 68, 68, 0.3)'
-                : '1px solid rgba(245, 158, 11, 0.3)',
+              background: 'rgba(239, 68, 68, 0.08)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
               display: 'flex',
               alignItems: 'flex-start',
               gap: '12px',
             }}
           >
-            {timeEligibility.status === 'TIME_EXPIRED' ? (
-              <Clock size={20} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
-            ) : (
-              <AlertCircle size={20} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
-            )}
-            <div style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--text)' }}>
-              <strong
-                style={{
-                  color: timeEligibility.status === 'TIME_EXPIRED' || timeEligibility.status === 'PAST_DATE' ? '#ef4444' : '#d97706',
-                  display: 'block',
-                  fontSize: '14px',
-                  marginBottom: '2px',
-                }}
-              >
-                {timeEligibility.status === 'TIME_EXPIRED'
-                  ? 'Davomat olish vaqti tugagan!'
-                  : timeEligibility.status === 'PAST_DATE'
-                  ? "O'tgan sana uchun yangi davomat saqlab bo'lmaydi!"
-                  : timeEligibility.status === 'FUTURE_DATE'
-                  ? "Kelgusi sana uchun davomat olinmaydi!"
-                  : 'Dars hali boshlanmagan!'}
-              </strong>
-              {timeEligibility.message}
-            </div>
+            <AlertCircle size={20} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <div style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--text)' }}>{eligibility.message}</div>
           </div>
         ) : (
-          /* INITIAL TAKING BANNER (WITHIN ALLOWED TIME) */
+          /* INITIAL TAKING BANNER */
           <div
             style={{
               padding: '14px 18px',
@@ -804,11 +799,6 @@ export const TeacherAttendance: React.FC = () => {
               <CalendarCheck size={18} color="#3b82f6" />
               <span style={{ fontSize: '13px', color: 'var(--text)' }}>
                 Darsga kelganlarni <strong>"Kelgan"</strong>, hali kelmaganlarni <strong>"Kelmagan"</strong> deb belgilang va <strong>"Davomatni saqlash"</strong> tugmasini bosing.
-                {timeEligibility.deadlineTime && (
-                  <span style={{ color: '#2563eb', fontWeight: 600, marginLeft: '6px' }}>
-                    (Soat {timeEligibility.deadlineTime} gacha)
-                  </span>
-                )}
               </span>
             </div>
 
@@ -848,24 +838,14 @@ export const TeacherAttendance: React.FC = () => {
           </div>
 
           {/* Action Button */}
-          {!hasAnySavedAttendance ? (
+          {!hasAnySavedAttendance || canSave ? (
             <Button
               icon={<Save size={16} />}
               isLoading={saveMutation.isPending}
               onClick={handleSaveInitialAttendance}
-              disabled={
-                !selectedGroupId ||
-                studentsList.length === 0 ||
-                !timeEligibility.canTakeAttendance
-              }
+              disabled={!selectedGroupId || isGroupLoading || isAttendanceLoading || !canSave}
             >
-              {timeEligibility.status === 'TIME_EXPIRED'
-                ? `VAQT TUGAGAN (${timeEligibility.deadlineTime || ''} GACHA)`
-                : timeEligibility.status === 'PAST_DATE'
-                ? "O'TGAN SANA"
-                : timeEligibility.status === 'TOO_EARLY'
-                ? `DARS BOSHLANMAGAN (${timeEligibility.startTime || ''})`
-                : 'DAVOMATNI SAQLASH'}
+              {hasAnySavedAttendance ? "YANGI O'QUVCHILARNI SAQLASH" : 'DAVOMATNI SAQLASH'}
             </Button>
           ) : (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: '#f59e0b', background: 'rgba(245, 158, 11, 0.12)', padding: '6px 12px', borderRadius: '8px' }}>
@@ -892,7 +872,7 @@ export const TeacherAttendance: React.FC = () => {
               lastLessonTopic={latestLessonTopic}
               pastTopics={pastAttendanceTopics}
             />
-            {!hasAnySavedAttendance && timeEligibility.canTakeAttendance && !attendanceTopic.trim() && (
+            {!hasAnySavedAttendance && eligibility.canTakeAttendance && !attendanceTopic.trim() && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '12px', color: '#d97706', fontWeight: 600 }}>
                 <AlertTriangle size={13} />
                 <span>Davomatni saqlash uchun dars mavzusini tanlang yoki yozing.</span>
@@ -916,7 +896,7 @@ export const TeacherAttendance: React.FC = () => {
           <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)' }}>
             Ushbu guruhga hali o'quvchilar biriktirilmagan.
           </div>
-        ) : !hasAnySavedAttendance && timeEligibility.status === 'PAST_DATE' ? (
+        ) : !hasAnySavedAttendance && eligibility.status === 'PAST_DATE' ? (
           <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
             <AlertCircle size={38} color="var(--text-muted)" style={{ marginBottom: '12px', opacity: 0.6 }} />
             <h4 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 6px 0', color: 'var(--text)' }}>
@@ -1116,15 +1096,15 @@ export const TeacherAttendance: React.FC = () => {
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
                           type="button"
-                          disabled={!timeEligibility.canTakeAttendance}
+                          disabled={!eligibility.canTakeAttendance}
                           onClick={() => handleInitialStatusChange(studentId, 'KELGAN')}
                           style={{
                             padding: '8px 14px',
                             borderRadius: '8px',
                             fontSize: '13px',
                             fontWeight: 600,
-                            cursor: timeEligibility.canTakeAttendance ? 'pointer' : 'not-allowed',
-                            opacity: timeEligibility.canTakeAttendance ? 1 : 0.6,
+                            cursor: eligibility.canTakeAttendance ? 'pointer' : 'not-allowed',
+                            opacity: eligibility.canTakeAttendance ? 1 : 0.6,
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',
@@ -1143,15 +1123,15 @@ export const TeacherAttendance: React.FC = () => {
 
                         <button
                           type="button"
-                          disabled={!timeEligibility.canTakeAttendance}
+                          disabled={!eligibility.canTakeAttendance}
                           onClick={() => handleInitialStatusChange(studentId, 'KELMAGAN')}
                           style={{
                             padding: '8px 14px',
                             borderRadius: '8px',
                             fontSize: '13px',
                             fontWeight: 600,
-                            cursor: timeEligibility.canTakeAttendance ? 'pointer' : 'not-allowed',
-                            opacity: timeEligibility.canTakeAttendance ? 1 : 0.6,
+                            cursor: eligibility.canTakeAttendance ? 'pointer' : 'not-allowed',
+                            opacity: eligibility.canTakeAttendance ? 1 : 0.6,
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',

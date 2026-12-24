@@ -1,5 +1,5 @@
-import { TeacherAttendance } from '@/views/TeacherAttendance';
+import { AttendanceSheet } from '@/views/AttendanceSheet';
 
 export default function TeacherAttendancePage() {
-  return <TeacherAttendance />;
+  return <AttendanceSheet backHref="/teacher" />;
 }

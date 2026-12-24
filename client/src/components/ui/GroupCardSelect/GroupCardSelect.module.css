@@ -130,7 +130,7 @@
   background: #191e30;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
-  color: var(--text, #f8fafc);
+  color: #f8fafc;
   font-size: 13px;
   outline: none;
   transition: border-color 0.15s ease;
@@ -355,4 +355,9 @@
     justify-content: space-between;
     padding-left: 72px;
   }
+}
+
+/* The trigger follows the page theme (the dropdown is always dark), so its title must too */
+.selectedCardPreview .groupTitle {
+  color: var(--text, #f8fafc);
 }

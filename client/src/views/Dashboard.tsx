@@ -27,6 +27,7 @@ import {
   Bot,
 } from 'lucide-react';
 import Link from 'next/link';
+import { EXTRA_SECTIONS_ENABLED } from '../lib/featureFlags';
 import { Card } from '../components/ui/Card/Card';
 import { Input } from '../components/ui/Input/Input';
 import { Select } from '../components/ui/Select/Select';
@@ -652,7 +653,7 @@ export const Dashboard: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* AI Assistant Quick Banner */}
-      <div
+      {EXTRA_SECTIONS_ENABLED && <div
         style={{
           background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%)',
           borderRadius: '16px',
@@ -723,11 +724,11 @@ export const Dashboard: React.FC = () => {
         >
           <Sparkles size={15} /> {dict.dash?.viewAiAnalysis || "AI Tahlilini Ko'rish"}
         </Link>
-      </div>
+      </div>}
 
       {/* 1. 2x3 Stat Cards */}
       <div className={styles.statsGrid}>
-        {statItems.map((item) => {
+        {statItems.filter((item) => EXTRA_SECTIONS_ENABLED || item.key !== 'employees').map((item) => {
           const Icon = item.icon;
           return (
             <Link

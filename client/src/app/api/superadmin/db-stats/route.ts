@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Get row counts for main tables
-    const tableNames = ['users', 'centers', 'teachers', 'students', 'groups', 'attendance', 'payments', 'expenses'];
+    const tableNames = ['users', 'centers', 'teachers', 'students', 'groups', 'attendances', 'payments', 'expenses'];
     const rowCounts: Record<string, number> = {};
 
     await Promise.all(
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
     if (totalBytes === 0) {
       const sizeWeights: Record<string, number> = {
         students: 600,
-        attendance: 300,
+        attendances: 300,
         payments: 500,
         groups: 400,
         teachers: 550,

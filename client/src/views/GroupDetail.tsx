@@ -11,32 +11,19 @@ import {
   Clock,
   MapPin,
   GraduationCap,
-  Save,
-  CheckCircle2,
-  XCircle,
-  Clock3,
   UserPlus,
   Plus,
   Calendar as CalendarIcon,
-  CheckCheck,
   Trash2,
   Edit2,
-  AlertTriangle,
-  CreditCard,
-  UserCheck,
-  CheckCircle,
   Sparkles,
   ArrowRightLeft,
-  Lock,
   AlertCircle,
   BookOpen,
-  Download,
-  ExternalLink,
-  FileText,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { getTashkentDateString, checkAttendanceTimeEligibility } from '../utils/attendanceTime';
+import { getTashkentDateString } from '../utils/attendanceTime';
 import { Card } from '../components/ui/Card/Card';
 import { Button } from '../components/ui/Button/Button';
 import { Badge } from '../components/ui/Badge/Badge';
@@ -55,15 +42,13 @@ import { attendanceApi } from '../api/attendance.api';
 import { studentsApi } from '../api/students.api';
 import { paymentsApi } from '../api/payments.api';
 import { dashboardApi } from '../api/dashboard.api';
-import { homeworkApi } from '../api/homework.api';
-import { HOMEWORK_ENABLED, HOMEWORK_OFF_NOTICE } from '../lib/featureFlags';
 import { formatDate } from '../utils/formatDate';
 import { formatMoney } from '../utils/formatMoney';
 import { formatPhone, unmaskPhone } from '../utils/phoneMask';
 import { getStudentSubject } from '../lib/credentials';
 import { askAddExistingStudent } from '../utils/existingStudent';
 import { Skeleton } from '../components/ui/Skeleton/Skeleton';
-import { LessonTopicSelect } from '../components/ui/LessonTopicSelect/LessonTopicSelect';
+import { AttendanceSheet } from './AttendanceSheet';
 
 const MONTH_NAMES = [
   'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -82,20 +67,10 @@ export const GroupDetail: React.FC = () => {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }, []);
 
-  const [activeTab, setActiveTab] = useState<'attendanceTake' | 'students' | 'attendanceHistory' | 'homework' | 'payments'>('attendanceTake');
-  const [selectedDate, setSelectedDate] = useState<string>(getTashkentDateString());
+  const [activeTab, setActiveTab] = useState<'attendanceTake' | 'students' | 'attendanceHistory' | 'payments'>('attendanceTake');
   const [historyDate, setHistoryDate] = useState<string>(getTashkentDateString());
-  const [groupHomeworks, setGroupHomeworks] = useState<any[]>([]);
-  const [groupSubmissions, setGroupSubmissions] = useState<any[]>([]);
-  const [expandedHwSubmissions, setExpandedHwSubmissions] = useState<Record<string, boolean>>({});
   const [groupLessons, setGroupLessons] = useState<any[]>([]);
   const [selectedPaymentMonth, setSelectedPaymentMonth] = useState<string>(currentMonthStr);
-  const [attendanceTopic, setAttendanceTopic] = useState<string>('');
-
-  // Attendance state for each student: { [studentId]: { status: 'KELGAN' | 'KELMAGAN' | 'KECHIKKAN', note: '' } }
-  const [attendanceState, setAttendanceState] = useState<{
-    [studentId: string]: { status: 'KELGAN' | 'KELMAGAN' | 'KECHIKKAN'; note: string };
-  }>({});
 
   // Add student modal state
   const [isAddStudentModalOpen, setIsAddStudentModalOpen] = useState(false);
@@ -265,54 +240,10 @@ export const GroupDetail: React.FC = () => {
     return null;
   }, [dayHistoryAttendances, groupLessons, historyDate]);
 
-  // Load teacher homeworks, submissions, videos, and lessons for this group
+  // Load the lesson topics of this group
   useEffect(() => {
     if (!id) return;
 
-    // Load homeworks and student submissions from server API
-    const loadHomeworksAndSubmissions = async () => {
-      try {
-        const [hwRes, subRes] = await Promise.all([
-          homeworkApi.getAll({ groupId: id }),
-          homeworkApi.getSubmissions({ groupId: id }),
-        ]);
-
-        if (hwRes?.data && Array.isArray(hwRes.data) && hwRes.data.length > 0) {
-          setGroupHomeworks(hwRes.data);
-        } else {
-          // Fallback to local
-          const savedHw = localStorage.getItem('all_teacher_homeworks');
-          if (savedHw) {
-            const parsed = JSON.parse(savedHw);
-            if (Array.isArray(parsed)) {
-              const filtered = parsed.filter(
-                (hw: any) => hw.groupId === id || (group?.name && hw.groupName === group.name)
-              );
-              setGroupHomeworks(filtered);
-            }
-          }
-        }
-
-        if (subRes?.data && Array.isArray(subRes.data)) {
-          setGroupSubmissions(subRes.data);
-        } else {
-          // Fallback to local
-          const savedSubs = localStorage.getItem('student_hw_submissions');
-          if (savedSubs) {
-            const parsed = JSON.parse(savedSubs);
-            if (parsed && typeof parsed === 'object') {
-              setGroupSubmissions(Object.values(parsed));
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Error loading homeworks/submissions:', err);
-      }
-    };
-
-    loadHomeworksAndSubmissions();
-
-    // Load lessons
     try {
       const savedLessons = localStorage.getItem(`group_lessons_${id}`);
       if (savedLessons) {
@@ -322,7 +253,7 @@ export const GroupDetail: React.FC = () => {
         }
       }
     } catch (_) {}
-  }, [id, group?.name, activeTab]);
+  }, [id, activeTab]);
 
   // Compute student payment rows for the selected month
   const studentPaymentRows = useMemo(() => {
@@ -405,84 +336,6 @@ export const GroupDetail: React.FC = () => {
       totalExpected,
     };
   }, [studentPaymentRows]);
-
-  // Initialize or update attendanceState when group or selectedDate loads
-  useEffect(() => {
-    if (group?.studentGroups) {
-      const initial: { [studentId: string]: { status: 'KELGAN' | 'KELMAGAN' | 'KECHIKKAN'; note: string } } = {};
-      
-      const cleanDate = selectedDate.split('T')[0];
-      const dateAttendances = (group.attendances || []).filter(
-        (a: any) => a.date && a.date.startsWith(cleanDate)
-      );
-
-      group.studentGroups.forEach((sg: any) => {
-        const studentId = sg.student?.id || sg.studentId;
-        if (studentId) {
-          const existingAtt = dateAttendances.find((a: any) => a.studentId === studentId);
-          initial[studentId] = {
-            status: (existingAtt?.status as any) || 'KELGAN',
-            note: existingAtt?.note || '',
-          };
-        }
-      });
-      setAttendanceState(initial);
-    }
-  }, [group, selectedDate]);
-
-  // Tanlangan sana uchun allaqachon saqlangan davomat xaritasi: studentId -> status
-  const savedAttendancesMap = useMemo(() => {
-    const map: Record<string, 'KELGAN' | 'KELMAGAN' | 'KECHIKKAN'> = {};
-    if (!group?.attendances) return map;
-    const cleanDate = selectedDate.split('T')[0];
-    const dateAttendances = group.attendances.filter(
-      (a: any) => a.date && a.date.startsWith(cleanDate)
-    );
-    dateAttendances.forEach((a: any) => {
-      if (a.studentId && a.status) {
-        map[a.studentId] = a.status;
-      }
-    });
-    return map;
-  }, [group?.attendances, selectedDate]);
-
-  const hasAnySavedAttendance = Object.keys(savedAttendancesMap).length > 0;
-
-  // Saqlash uchun o'zgarishlar borligini tekshirish:
-  // - Agar davomat olinmagan bo'lsa: saqlash mumkin
-  // - Agar davomat olingan bo'lsa: faqat KELMAGAN talaba KECHIKKAN ga o'zgartirilgan bo'lsa yoki yangi talaba bo'lsa saqlash mumkin
-  const hasPendingAttendanceUpdates = useMemo(() => {
-    if (!hasAnySavedAttendance) return true;
-    if (!group?.studentGroups) return false;
-    return group.studentGroups.some((sg: any) => {
-      const stId = sg.student?.id || sg.studentId;
-      if (!stId) return false;
-      const saved = savedAttendancesMap[stId];
-      const current = attendanceState[stId]?.status;
-      if (!saved) return true; // hali olinmagan talaba
-      if (saved === 'KELMAGAN' && current === 'KECHIKKAN') return true; // kechikkan qilib o'zgartirilgan
-      return false;
-    });
-  }, [hasAnySavedAttendance, group?.studentGroups, savedAttendancesMap, attendanceState]);
-
-  const timeEligibility = useMemo(() => {
-    return checkAttendanceTimeEligibility(selectedDate, group);
-  }, [selectedDate, group]);
-
-  // Save attendance mutation
-  const saveAttendanceMutation = useMutation({
-    mutationFn: (payload: { groupId: string; date: string; records: any[] }) =>
-      attendanceApi.bulkSave(payload),
-    onSuccess: () => {
-      success('Davomat muvaffaqiyatli saqlandi!');
-      queryClient.invalidateQueries({ queryKey: ['group', id] });
-      queryClient.invalidateQueries({ queryKey: ['attendanceStats'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboardAttendance'] });
-    },
-    onError: (err: any) => {
-      error(err.response?.data?.message || 'Davomatni saqlashda xatolik yuz berdi');
-    },
-  });
 
   // Add brand new student mutation
   const addStudentMutation = useMutation({
@@ -678,107 +531,6 @@ export const GroupDetail: React.FC = () => {
     },
   });
 
-  const handleSaveAttendance = () => {
-    if (!group?.studentGroups || group.studentGroups.length === 0) {
-      error('Guruhda talabalar mavjud emas');
-      return;
-    }
-
-    if (hasAnySavedAttendance && !hasPendingAttendanceUpdates) {
-      error("Ushbu sana uchun davomat allaqachon saqlangan va o'zgarishlar mavjud emas!");
-      return;
-    }
-
-    if (!hasAnySavedAttendance && !timeEligibility.canTakeAttendance) {
-      error(timeEligibility.message);
-      return;
-    }
-
-    // Kechikib kelgan o'quvchi uchun izoh (sabab) yozilganligini tekshirish
-    for (const [studentId, data] of Object.entries(attendanceState)) {
-      const savedStatus = savedAttendancesMap[studentId];
-      if (savedStatus === 'KELMAGAN' && data.status === 'KECHIKKAN' && (!data.note || !data.note.trim())) {
-        const studentObj = group.studentGroups.find(
-          (sg: any) => (sg.student?.id || sg.studentId) === studentId
-        )?.student;
-        error(
-          `${studentObj ? `${studentObj.firstName} ${studentObj.lastName}` : "O'quvchi"} uchun kechikish sababini yozish majburiy!`
-        );
-        return;
-      }
-    }
-
-    const records = Object.entries(attendanceState).map(([studentId, data]) => ({
-      studentId,
-      status: data.status,
-      note: data.note || attendanceTopic.trim() || undefined,
-    }));
-
-    saveAttendanceMutation.mutate({
-      groupId: id,
-      date: selectedDate,
-      records,
-    });
-  };
-
-  const handleMarkAll = (status: 'KELGAN' | 'KELMAGAN' | 'KECHIKKAN') => {
-    if (!group?.studentGroups || hasAnySavedAttendance || !timeEligibility.canTakeAttendance) return;
-    const updated = { ...attendanceState };
-    group.studentGroups.forEach((sg: any) => {
-      const studentId = sg.student?.id || sg.studentId;
-      if (studentId) {
-        updated[studentId] = {
-          status,
-          note: updated[studentId]?.note || '',
-        };
-      }
-    });
-    setAttendanceState(updated);
-  };
-
-  const handleStudentStatusChange = (studentId: string, status: 'KELGAN' | 'KELMAGAN' | 'KECHIKKAN') => {
-    if (!hasAnySavedAttendance && !timeEligibility.canTakeAttendance) {
-      error(timeEligibility.message);
-      return;
-    }
-
-    const savedStatus = savedAttendancesMap[studentId];
-
-    if (savedStatus) {
-      // 1. Agar avval KELGAN yoki KECHIKKAN bo'lsa - qayta o'zgartirib bo'lmaydi
-      if (savedStatus === 'KELGAN' || savedStatus === 'KECHIKKAN') {
-        error("Davomat olingan! Bu talabaning holatini qayta o'zgartirib bo'lmaydi.");
-        return;
-      }
-
-      // 2. Agar avval KELMAGAN bo'lsa - faqat KECHIKKAN deb o'zgartirish mumkin
-      if (savedStatus === 'KELMAGAN') {
-        if (status === 'KELGAN') {
-          error('Kelmagan talabani faqat "Kechikkan" deb o\'zgartirish mumkin!');
-          return;
-        }
-      }
-    }
-
-    setAttendanceState((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        status,
-      },
-    }));
-  };
-
-  const handleStudentNoteChange = (studentId: string, note: string) => {
-    setAttendanceState((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        note,
-      },
-    }));
-  };
-
   // Handle Select Proba Student
   const handleSelectProbaStudent = (probaId: string) => {
     setSelectedProbaId(probaId);
@@ -962,12 +714,8 @@ export const GroupDetail: React.FC = () => {
     );
   }
 
-  // Count attendance stats for the selected date
   const studentsList = group.studentGroups || [];
   const totalStudents = studentsList.length;
-  const presentCount = Object.values(attendanceState).filter((a) => a.status === 'KELGAN').length;
-  const absentCount = Object.values(attendanceState).filter((a) => a.status === 'KELMAGAN').length;
-  const lateCount = Object.values(attendanceState).filter((a) => a.status === 'KECHIKKAN').length;
 
   const studentColumns: Column<any>[] = [
     {
@@ -1307,29 +1055,6 @@ export const GroupDetail: React.FC = () => {
               ))}
             </div>
           </div>
-          <div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Ustoz faoliyati</div>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <span
-                onClick={() => setActiveTab('homework')}
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(59, 130, 246, 0.1)',
-                  color: '#3b82f6',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-                title="Uyga vazifalarni ko'rish"
-              >
-                <BookOpen size={12} /> {groupHomeworks.length} ta vazifa
-              </span>
-            </div>
-          </div>
         </div>
       </Card>
 
@@ -1356,12 +1081,6 @@ export const GroupDetail: React.FC = () => {
             <CalendarIcon size={16} /> Davomat Tarixi {availableHistoryDates.length > 0 ? `(${availableHistoryDates.length})` : ''}
           </Button>
           <Button
-            variant={activeTab === 'homework' ? 'primary' : 'outline'}
-            onClick={() => setActiveTab('homework')}
-          >
-            <BookOpen size={16} /> Uyga Vazifalar {groupHomeworks.length > 0 ? `(${groupHomeworks.length})` : ''}
-          </Button>
-          <Button
             variant={activeTab === 'payments' ? 'primary' : 'outline'}
             onClick={() => setActiveTab('payments')}
           >
@@ -1370,359 +1089,7 @@ export const GroupDetail: React.FC = () => {
         </div>
 
         {/* TAB 1: DAVOMAT OLISH (TAKE ATTENDANCE) */}
-        {activeTab === 'attendanceTake' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Controls bar */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '16px',
-                padding: '16px',
-                borderRadius: '12px',
-                backgroundColor: 'var(--card-subtle)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>Dars sanasi:</span>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border)',
-                    backgroundColor: 'var(--card)',
-                    color: 'var(--text)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                  }}
-                />
-              </div>
-
-              {/* Status counter chips */}
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', backgroundColor: 'var(--card)', border: '1px solid var(--border)' }}>
-                  Jami: <strong>{totalStudents}</strong>
-                </span>
-                <span style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', backgroundColor: 'rgba(22, 163, 74, 0.15)', color: '#16a34a', border: '1px solid rgba(22, 163, 74, 0.3)' }}>
-                  Kelgan: <strong>{presentCount}</strong>
-                </span>
-                <span style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', backgroundColor: 'rgba(220, 38, 38, 0.15)', color: '#dc2626', border: '1px solid rgba(220, 38, 38, 0.3)' }}>
-                  Kelmagan: <strong>{absentCount}</strong>
-                </span>
-                <span style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px', backgroundColor: 'rgba(202, 138, 4, 0.15)', color: '#ca8a04', border: '1px solid rgba(202, 138, 4, 0.3)' }}>
-                  Kechikkan: <strong>{lateCount}</strong>
-                </span>
-                {!hasAnySavedAttendance && timeEligibility.canTakeAttendance && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<CheckCheck size={14} />}
-                    onClick={() => handleMarkAll('KELGAN')}
-                  >
-                    Hammasini KELGAN qilish
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Informative Banner */}
-            {hasAnySavedAttendance ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '12px 16px',
-                  borderRadius: '10px',
-                  backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                  border: '1px solid rgba(59, 130, 246, 0.25)',
-                  fontSize: '13px',
-                  color: 'var(--text)',
-                  marginBottom: '10px',
-                }}
-              >
-                <Lock size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
-                <div>
-                  <strong>Ushbu sana uchun davomat saqlangan (Qulflangan).</strong> Qoidaga ko'ra uni qayta o'zgartirib bo'lmaydi. Faqat kelmagan talaba darsga yetib kelsa, uni <strong>"Kechikkan"</strong> deb sababini yozib belgilashingiz mumkin.
-                </div>
-              </div>
-            ) : !timeEligibility.canTakeAttendance ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '12px 16px',
-                  borderRadius: '10px',
-                  backgroundColor: timeEligibility.status === 'TIME_EXPIRED' || timeEligibility.status === 'PAST_DATE'
-                    ? 'rgba(239, 68, 68, 0.08)'
-                    : 'rgba(245, 158, 11, 0.08)',
-                  border: timeEligibility.status === 'TIME_EXPIRED' || timeEligibility.status === 'PAST_DATE'
-                    ? '1px solid rgba(239, 68, 68, 0.25)'
-                    : '1px solid rgba(245, 158, 11, 0.25)',
-                  fontSize: '13px',
-                  color: 'var(--text)',
-                  marginBottom: '10px',
-                }}
-              >
-                <AlertCircle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
-                <div>
-                  <strong style={{ color: '#ef4444' }}>
-                    {timeEligibility.status === 'TIME_EXPIRED'
-                      ? 'Davomat olish vaqti tugagan! '
-                      : timeEligibility.status === 'PAST_DATE'
-                      ? "O'tgan sana uchun yangi davomat saqlash taqiqlangan! "
-                      : timeEligibility.status === 'FUTURE_DATE'
-                      ? 'Kelgusi sana uchun davomat olinmaydi! '
-                      : 'Dars hali boshlanmagan! '}
-                  </strong>
-                  {timeEligibility.message}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Lesson Topic Select (Ustiga bossa mavzular chiqadi) */}
-            <div style={{ marginBottom: '16px', maxWidth: '640px' }}>
-              <LessonTopicSelect
-                groupId={id}
-                value={attendanceTopic}
-                onChange={setAttendanceTopic}
-                disabled={hasAnySavedAttendance}
-                label="Dars mavzusi (Ustiga bossangiz kiritilgan mavzular kelib chiqadi):"
-              />
-            </div>
-
-            {/* Students Attendance List */}
-            {totalStudents === 0 ? (
-              <div style={{ textAlign: 'center', padding: '48px', color: 'var(--text-muted)' }}>
-                <Users size={48} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-                <h4>Guruhda talabalar mavjud emas</h4>
-                <p style={{ fontSize: '13px', marginTop: '4px', marginBottom: '16px' }}>
-                  Davomat olish uchun avval guruhga talaba qo'shing.
-                </p>
-                <Button icon={<UserPlus size={16} />} onClick={() => setIsAddStudentModalOpen(true)}>
-                  Talaba qo'shish
-                </Button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {studentsList.map((sg: any) => {
-                  const student = sg.student;
-                  if (!student) return null;
-                  const currentStatus = attendanceState[student.id]?.status || 'KELGAN';
-                  const currentNote = attendanceState[student.id]?.note || '';
-                  const savedStatus = savedAttendancesMap[student.id];
-
-                  // 1. Agar avval KELGAN yoki KECHIKKAN deb saqlangan bo'lsa - qulflangan
-                  const isLocked = savedStatus === 'KELGAN' || savedStatus === 'KECHIKKAN';
-                  // 2. Agar avval KELMAGAN deb saqlangan bo'lsa - faqat KECHIKKAN deb o'zgartirish mumkin
-                  const isKelmaganSaved = savedStatus === 'KELMAGAN';
-
-                  return (
-                    <div
-                      key={student.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '14px 18px',
-                        borderRadius: '12px',
-                        backgroundColor: 'var(--card-subtle)',
-                        border: '1px solid var(--border)',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                      }}
-                    >
-                      {/* Student info */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: '200px' }}>
-                        <div
-                          style={{
-                            width: '36px',
-                            height: '36px',
-                            borderRadius: '50%',
-                            background: 'var(--primary-grad)',
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 700,
-                            fontSize: '13px',
-                          }}
-                        >
-                          {student.firstName[0]}
-                          {student.lastName[0]}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '14px' }}>
-                            {student.firstName} {student.lastName}
-                          </div>
-                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                            {formatPhone(student.phone)}
-                          </div>
-                          {isLocked && (
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                              <Lock size={11} /> Saqlangan ({savedStatus === 'KELGAN' ? 'Kelgan' : 'Kechikkan'})
-                            </div>
-                          )}
-                          {isKelmaganSaved && (
-                            <div style={{ fontSize: '11px', color: currentStatus === 'KECHIKKAN' ? '#ca8a04' : '#ef4444', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px', fontWeight: 500 }}>
-                              {currentStatus === 'KECHIKKAN'
-                                ? '✓ "Kechikkan" deb belgilandi'
-                                : '⚠️ Kelmagan (kelsa "Kechikkan" deb o\'zgartiring)'}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Status toggle buttons */}
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          disabled={isLocked || isKelmaganSaved}
-                          onClick={() => handleStudentStatusChange(student.id, 'KELGAN')}
-                          style={{
-                            padding: '8px 16px',
-                            borderRadius: '20px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: isLocked || isKelmaganSaved ? 'not-allowed' : 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            transition: 'all 0.2s',
-                            opacity: (isLocked && savedStatus !== 'KELGAN') || isKelmaganSaved ? 0.35 : 1,
-                            backgroundColor: currentStatus === 'KELGAN' ? '#16a34a' : 'transparent',
-                            color: currentStatus === 'KELGAN' ? '#ffffff' : 'var(--text-muted)',
-                            border: currentStatus === 'KELGAN' ? '1px solid #16a34a' : '1px solid var(--border)',
-                            boxShadow: currentStatus === 'KELGAN' && !isLocked ? '0 2px 8px rgba(22, 163, 74, 0.3)' : 'none',
-                          }}
-                        >
-                          <CheckCircle2 size={14} />
-                          KELGAN
-                          {isLocked && savedStatus === 'KELGAN' && <Lock size={12} style={{ marginLeft: 2, opacity: 0.85 }} />}
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isLocked}
-                          onClick={() => handleStudentStatusChange(student.id, 'KELMAGAN')}
-                          style={{
-                            padding: '8px 16px',
-                            borderRadius: '20px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: isLocked ? 'not-allowed' : 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            transition: 'all 0.2s',
-                            opacity: isLocked ? 0.35 : 1,
-                            backgroundColor: currentStatus === 'KELMAGAN' ? '#dc2626' : 'transparent',
-                            color: currentStatus === 'KELMAGAN' ? '#ffffff' : 'var(--text-muted)',
-                            border: currentStatus === 'KELMAGAN' ? '1px solid #dc2626' : '1px solid var(--border)',
-                            boxShadow: currentStatus === 'KELMAGAN' && !isLocked ? '0 2px 8px rgba(220, 38, 38, 0.3)' : 'none',
-                          }}
-                        >
-                          <XCircle size={14} />
-                          KELMAGAN
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isLocked}
-                          onClick={() => handleStudentStatusChange(student.id, 'KECHIKKAN')}
-                          style={{
-                            padding: '8px 16px',
-                            borderRadius: '20px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: isLocked ? 'not-allowed' : 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            transition: 'all 0.2s',
-                            opacity: isLocked && savedStatus !== 'KECHIKKAN' ? 0.35 : 1,
-                            backgroundColor: currentStatus === 'KECHIKKAN'
-                              ? '#ca8a04'
-                              : isKelmaganSaved
-                              ? 'rgba(202, 138, 4, 0.08)'
-                              : 'transparent',
-                            color: currentStatus === 'KECHIKKAN' ? '#ffffff' : (isKelmaganSaved ? '#ca8a04' : 'var(--text-muted)'),
-                            border: currentStatus === 'KECHIKKAN'
-                              ? '1px solid #ca8a04'
-                              : isKelmaganSaved
-                              ? '1px dashed #ca8a04'
-                              : '1px solid var(--border)',
-                            boxShadow: currentStatus === 'KECHIKKAN' && !isLocked ? '0 2px 8px rgba(202, 138, 4, 0.3)' : 'none',
-                          }}
-                        >
-                          <Clock3 size={14} />
-                          KECHIKKAN
-                          {isLocked && savedStatus === 'KECHIKKAN' && <Lock size={12} style={{ marginLeft: 2, opacity: 0.85 }} />}
-                        </button>
-                      </div>
-
-                      {/* Optional Note input */}
-                      <input
-                        type="text"
-                        placeholder="Izoh / sabab (ixtiyoriy)..."
-                        value={currentNote}
-                        onChange={(e) => handleStudentNoteChange(student.id, e.target.value)}
-                        disabled={isLocked}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--border)',
-                          backgroundColor: isLocked ? 'transparent' : 'var(--input-bg)',
-                          color: 'var(--text)',
-                          fontSize: '12px',
-                          minWidth: '160px',
-                          maxWidth: '220px',
-                          opacity: isLocked ? 0.6 : 1,
-                          cursor: isLocked ? 'not-allowed' : 'text',
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-
-                {/* Save Attendance Action Button */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                  <Button
-                    size="lg"
-                    icon={hasAnySavedAttendance && !hasPendingAttendanceUpdates ? <Lock size={18} /> : <Save size={18} />}
-                    isLoading={saveAttendanceMutation.isPending}
-                    onClick={handleSaveAttendance}
-                    disabled={
-                      (hasAnySavedAttendance && !hasPendingAttendanceUpdates) ||
-                      (!hasAnySavedAttendance && !timeEligibility.canTakeAttendance)
-                    }
-                    variant={hasAnySavedAttendance && hasPendingAttendanceUpdates ? 'primary' : (hasAnySavedAttendance ? 'outline' : 'primary')}
-                    style={{ minWidth: '240px' }}
-                  >
-                    {hasAnySavedAttendance
-                      ? (hasPendingAttendanceUpdates ? 'KECHIKKANLARNI SAQLASH' : 'DAVOMAT SAQLANGAN (QULFLANGAN)')
-                      : !timeEligibility.canTakeAttendance
-                      ? (timeEligibility.status === 'TIME_EXPIRED'
-                          ? `VAQT TUGAGAN (${timeEligibility.deadlineTime || ''} GACHA)`
-                          : timeEligibility.status === 'PAST_DATE'
-                          ? "O'TGAN SANA"
-                          : timeEligibility.status === 'TOO_EARLY'
-                          ? `DARS BOSHLANMAGAN (${timeEligibility.startTime || ''})`
-                          : "DAVOMAT OLIB BO'LMAYDI")
-                      : 'DAVOMATNI SAQLASH'}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {activeTab === 'attendanceTake' && <AttendanceSheet fixedGroupId={id} />}
 
         {/* TAB 2: TALABALAR RO'YXATI (STUDENTS LIST) */}
         {activeTab === 'students' && (
@@ -2091,364 +1458,7 @@ export const GroupDetail: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 4: O'QITUVCHI UYGA VAZIFALARI (TEACHER HOMEWORKS MONITORING) */}
-        {activeTab === 'homework' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {!HOMEWORK_ENABLED && (
-              <div style={{ padding: '12px 16px', borderRadius: '12px', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.35)', color: '#f59e0b', fontSize: '13px', fontWeight: 600 }}>
-                {HOMEWORK_OFF_NOTICE}
-              </div>
-            )}
-            {/* Header Info */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '12px',
-                padding: '16px',
-                borderRadius: '12px',
-                background: 'var(--card-subtle)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '10px',
-                    background: 'rgba(59, 130, 246, 0.12)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--primary)',
-                  }}
-                >
-                  <BookOpen size={20} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text)' }}>
-                    O'qituvchi bergan uyga vazifalar ({groupHomeworks.length} ta)
-                  </h3>
-                  <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
-                    {group.teacher ? `Ustoz: ${group.teacher.firstName} ${group.teacher.lastName}` : "O'qituvchi"} tomonidan ushbu guruh o'quvchilariga yuklangan topshiriqlar va fayllar
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Homework items list */}
-            {groupHomeworks.length === 0 ? (
-              <div
-                style={{
-                  padding: '40px 20px',
-                  textAlign: 'center',
-                  borderRadius: '12px',
-                  background: 'var(--card-subtle)',
-                  border: '1px dashed var(--border)',
-                }}
-              >
-                <BookOpen size={36} color="var(--text-muted)" style={{ marginBottom: '12px', opacity: 0.6 }} />
-                <h4 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 6px 0', color: 'var(--text)' }}>
-                  Hali uyga vazifa berilmagan
-                </h4>
-                <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>
-                  O'qituvchi bu guruh uchun hali yangi uyga vazifa biriktirmagan.
-                </p>
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
-                {groupHomeworks.map((hw: any, idx: number) => (
-                  <div
-                    key={hw.id || idx}
-                    style={{
-                      padding: '18px',
-                      borderRadius: '12px',
-                      background: 'var(--card)',
-                      border: '1px solid var(--border)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: '14px',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '8px' }}>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 8px',
-                            borderRadius: '6px',
-                            background: 'rgba(59, 130, 246, 0.1)',
-                            color: '#3b82f6',
-                          }}
-                        >
-                          Topshiriq #{idx + 1}
-                        </span>
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {hw.createdAt || '-'}
-                        </span>
-                      </div>
-
-                      <h4 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text)', margin: '0 0 8px 0', lineHeight: 1.4 }}>
-                        {hw.title}
-                      </h4>
-
-                      <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 12px 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>
-                        {hw.desc}
-                      </p>
-
-                      {hw.deadline && (
-                        <div
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            background: 'rgba(239, 68, 68, 0.08)',
-                            color: '#ef4444',
-                            border: '1px solid rgba(239, 68, 68, 0.2)',
-                          }}
-                        >
-                          <Clock size={13} /> Muddati: {hw.deadline}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Attached file if any */}
-                    {hw.file && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          background: 'var(--card-subtle)',
-                          border: '1px solid var(--border)',
-                          gap: '10px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-                          <FileText size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
-                          <div style={{ overflow: 'hidden' }}>
-                            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                              {hw.file.name}
-                            </div>
-                            {hw.file.size && (
-                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                {(hw.file.size / 1024).toFixed(1)} KB
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {hw.file.dataUrl && (
-                          <a
-                            href={hw.file.dataUrl}
-                            download={hw.file.name}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '5px 10px',
-                              borderRadius: '6px',
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              background: 'var(--primary)',
-                              color: '#ffffff',
-                              textDecoration: 'none',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <Download size={13} /> Yuklab olish
-                          </a>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Submissions breakdown for this homework (Admin visibility) */}
-                    {(() => {
-                      const hwSubs = (groupSubmissions || []).filter((s: any) => s.hwId === hw.id);
-                      const enrolledList = (group?.studentGroups || []).map((sg: any) => sg.student).filter(Boolean);
-                      const subMap = new Map();
-                      hwSubs.forEach((s: any) => subMap.set(s.studentId, s));
-                      const submittedCount = enrolledList.filter((st: any) => subMap.has(st.id)).length;
-                      const notSubmittedCount = Math.max(0, enrolledList.length - submittedCount);
-                      const isExpanded = !!expandedHwSubmissions[hw.id];
-
-                      return (
-                        <div
-                          style={{
-                            marginTop: '12px',
-                            padding: '12px',
-                            borderRadius: '10px',
-                            background: 'var(--card-subtle)',
-                            border: '1px solid var(--border)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '10px',
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              flexWrap: 'wrap',
-                              gap: '8px',
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                              <Badge variant="success">
-                                <CheckCircle2 size={12} style={{ marginRight: '4px' }} />
-                                {submittedCount} ta topshirdi
-                              </Badge>
-                              <Badge variant={notSubmittedCount > 0 ? 'danger' : 'secondary'}>
-                                <AlertCircle size={12} style={{ marginRight: '4px' }} />
-                                {notSubmittedCount} ta topshirmadi
-                              </Badge>
-                            </div>
-
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                setExpandedHwSubmissions((prev) => ({
-                                  ...prev,
-                                  [hw.id]: !prev[hw.id],
-                                }))
-                              }
-                            >
-                              <Users size={13} />
-                              {isExpanded ? "Ro'yxatni yashirish" : "O'quvchilar natijalari"}
-                            </Button>
-                          </div>
-
-                          {/* Expanded Full Students Homework Status Table */}
-                          {isExpanded && (
-                            <div style={{ marginTop: '8px', overflowX: 'auto' }}>
-                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
-                                <thead>
-                                  <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)' }}>
-                                    <th style={{ padding: '8px 6px' }}>#</th>
-                                    <th style={{ padding: '8px 10px' }}>Talaba (F.I.Sh)</th>
-                                    <th style={{ padding: '8px 10px' }}>Telefon</th>
-                                    <th style={{ padding: '8px 10px' }}>Vazifa holati</th>
-                                    <th style={{ padding: '8px 10px' }}>Yechim / Havola</th>
-                                    <th style={{ padding: '8px 10px' }}>Baho & Ustoz fikri</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {enrolledList.length === 0 ? (
-                                    <tr>
-                                      <td colSpan={6} style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                                        Guruhda talabalar mavjud emas.
-                                      </td>
-                                    </tr>
-                                  ) : (
-                                    enrolledList.map((st: any, sIdx: number) => {
-                                      const sub = subMap.get(st.id);
-                                      return (
-                                        <tr
-                                          key={st.id || sIdx}
-                                          style={{
-                                            borderBottom: '1px solid var(--border)',
-                                            backgroundColor: sub ? 'rgba(16, 185, 129, 0.03)' : 'rgba(239, 68, 68, 0.03)',
-                                          }}
-                                        >
-                                          <td style={{ padding: '8px 6px', color: 'var(--text-muted)' }}>{sIdx + 1}</td>
-                                          <td style={{ padding: '8px 10px', fontWeight: 600, color: 'var(--text)' }}>
-                                            {st.firstName} {st.lastName}
-                                          </td>
-                                          <td style={{ padding: '8px 10px', color: 'var(--text-muted)' }}>
-                                            {formatPhone(st.phone) || st.phone || '—'}
-                                          </td>
-                                          <td style={{ padding: '8px 10px' }}>
-                                            {sub ? (
-                                              <div>
-                                                <Badge variant="success">✓ Bajargan</Badge>
-                                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                                                  {sub.submittedAt}
-                                                </div>
-                                              </div>
-                                            ) : (
-                                              <Badge variant="danger">✕ Topshirmagan</Badge>
-                                            )}
-                                          </td>
-                                          <td style={{ padding: '8px 10px' }}>
-                                            {sub?.submissionLink ? (
-                                              <a
-                                                href={sub.submissionLink.startsWith('http') ? sub.submissionLink : `https://${sub.submissionLink}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                style={{
-                                                  display: 'inline-flex',
-                                                  alignItems: 'center',
-                                                  gap: '4px',
-                                                  fontSize: '11.5px',
-                                                  color: 'var(--primary)',
-                                                  fontWeight: 600,
-                                                  textDecoration: 'none',
-                                                }}
-                                              >
-                                                <ExternalLink size={12} /> Yechimni ko'rish
-                                              </a>
-                                            ) : (
-                                              <span style={{ color: 'var(--text-muted)' }}>—</span>
-                                            )}
-                                            {sub?.comment && (
-                                              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '2px' }}>
-                                                &quot;{sub.comment}&quot;
-                                              </div>
-                                            )}
-                                          </td>
-                                          <td style={{ padding: '8px 10px' }}>
-                                            {sub ? (
-                                              sub.status === 'BAHOLANDI' && sub.grade !== undefined ? (
-                                                <div>
-                                                  <span style={{ fontWeight: 700, color: '#10b981' }}>{sub.grade} ball</span>
-                                                  {sub.teacherFeedback && (
-                                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                                      {sub.teacherFeedback}
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              ) : (
-                                                <span style={{ fontSize: '11.5px', color: '#f59e0b', fontWeight: 600 }}>
-                                                  ⏱ Tekshirilmoqda
-                                                </span>
-                                              )
-                                            ) : (
-                                              <span style={{ color: 'var(--text-muted)' }}>—</span>
-                                            )}
-                                          </td>
-                                        </tr>
-                                      );
-                                    })
-                                  )}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 6: GURUH TALABALARI TO'LOVLAR HOLATI (GROUP PAYMENTS & DEBT OVERVIEW) */}
+        {/* TAB 4: GURUH TALABALARI TO'LOVLAR HOLATI (GROUP PAYMENTS & DEBT OVERVIEW) */}
         {activeTab === 'payments' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Top Controls & Month Filter */}

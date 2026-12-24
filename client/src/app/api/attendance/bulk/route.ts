@@ -3,10 +3,7 @@ import { serverErrorResponse } from '@/lib/dbErrors';
 import crypto from 'crypto';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/auth';
-import {
-  getTashkentDateString,
-  checkAttendanceTimeEligibility,
-} from '@/utils/attendanceTime';
+import { checkAttendanceDate } from '@/utils/attendanceTime';
 import { parseStudentCreds } from '@/lib/credentials';
 import { fetchCenterName, sendAttendanceAlert } from '@/lib/telegram';
 import { ENUMS } from '@/lib/validation';
@@ -28,17 +25,11 @@ export async function POST(req: NextRequest) {
     const supabase = createServerSupabaseClient();
 
     const cleanDate = date.split('T')[0];
-    const todayTashkent = getTashkentDateString();
 
-    // 1. DATE RESTRICTION: Attendance can ONLY be saved for TODAY ("faqat o'sha kungi davomatni, bir kun oldingilarga saqlay olmasligi kerak")
-    if (cleanDate !== todayTashkent) {
-      return NextResponse.json(
-        {
-          message:
-            "Davomat faqat bugungi dars kuni uchun olinishi mumkin! O'tgan yoki kelgusi kunlar uchun davomat saqlash taqiqlangan.",
-        },
-        { status: 400 }
-      );
+    // 1. Attendance is saved for today only, at any hour of the day
+    const eligibility = checkAttendanceDate(cleanDate);
+    if (!eligibility.canTakeAttendance) {
+      return NextResponse.json({ message: eligibility.message }, { status: 400 });
     }
 
     const startOfDay = `${cleanDate}T00:00:00.000Z`;
@@ -100,15 +91,6 @@ export async function POST(req: NextRequest) {
 
     // 4. If initial attendance taking (no attendances saved yet for today)
     if (!hasExistingGroupAttendance) {
-      // Validate time eligibility (e.g. 10:00 class must be taken before 10:30)
-      const timeEligibility = checkAttendanceTimeEligibility(cleanDate, grp);
-      if (!timeEligibility.canTakeAttendance) {
-        return NextResponse.json(
-          { message: timeEligibility.message },
-          { status: 400 }
-        );
-      }
-
       // Insert all records for the initial attendance
       const inserts = records.map((rec) => ({
         id: crypto.randomUUID(),

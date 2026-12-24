@@ -10,6 +10,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Skeleton } from '../ui/Skeleton/Skeleton';
 import { FloatingAIWidget } from '../ai/FloatingAIWidget';
 import { TeacherLayout } from './TeacherLayout';
+import { EXTRA_SECTIONS_ENABLED } from '../../lib/featureFlags';
 import styles from './MainLayout.module.css';
 
 interface MainLayoutProps {
@@ -142,7 +143,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </main>
         <Footer />
       </div>
-      <FloatingAIWidget />
+      {EXTRA_SECTIONS_ENABLED && <FloatingAIWidget />}
     </div>
   );
 };

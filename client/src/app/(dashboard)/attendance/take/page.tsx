@@ -1,7 +1,7 @@
 'use client';
 
-import { AttendanceTake } from '@/views/AttendanceTake';
+import { AttendanceSheet } from '@/views/AttendanceSheet';
 
 export default function AttendanceTakePage() {
-  return <AttendanceTake />;
+  return <AttendanceSheet backHref="/attendance" />;
 }

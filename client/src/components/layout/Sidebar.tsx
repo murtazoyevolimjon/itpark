@@ -30,6 +30,7 @@ import { coursesApi } from '../../api/courses.api';
 import { roomsApi } from '../../api/rooms.api';
 import { employeesApi } from '../../api/employees.api';
 import { dashboardApi } from '../../api/dashboard.api';
+import { EXTRA_SECTIONS_ENABLED } from '../../lib/featureFlags';
 import styles from './Sidebar.module.css';
 
 interface SidebarProps {
@@ -104,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isCollapsed =
   const teacherNavItems = [
     { path: '/teacher', label: t('myGroups'), icon: Users },
     { path: '/teacher/attendance', label: t('takeAttendance'), icon: CalendarCheck },
-    { path: '/ai-assistant', label: t('aiAssistant'), icon: Sparkles },
+    ...(EXTRA_SECTIONS_ENABLED ? [{ path: '/ai-assistant', label: t('aiAssistant'), icon: Sparkles }] : []),
   ];
 
   const adminNavItems = [
@@ -115,8 +116,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isCollapsed =
     { path: '/students', label: t('students'), icon: UserCheck },
     { path: '/attendance', label: t('attendance'), icon: CalendarCheck },
     { path: '/rooms', label: t('rooms'), icon: DoorOpen },
-    { path: '/employees', label: t('employees'), icon: Briefcase },
-    { path: '/ai-assistant', label: t('aiAssistant'), icon: Sparkles },
+    ...(EXTRA_SECTIONS_ENABLED
+      ? [
+          { path: '/employees', label: t('employees'), icon: Briefcase },
+          { path: '/ai-assistant', label: t('aiAssistant'), icon: Sparkles },
+        ]
+      : []),
   ];
 
   const mainNavItems = isTeacher ? teacherNavItems : adminNavItems;
@@ -229,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isCollapsed =
           </div>
 
           {/* Personal & Finance Section (Admin/Owner only) */}
-          {!isTeacher && (
+          {!isTeacher && EXTRA_SECTIONS_ENABLED && (
             <div className={styles.sectionGroup}>
               {!isCollapsed && <div className={styles.sectionTitle}>{t('personalSection')}</div>}
 

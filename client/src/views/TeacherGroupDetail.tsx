@@ -38,7 +38,7 @@ import { formatMoney } from '../utils/formatMoney';
 import {
   getTashkentDateString,
   getTashkentTimeString,
-  checkAttendanceTimeEligibility,
+  checkAttendanceDate,
   extractGroupStartTime,
 } from '../utils/attendanceTime';
 import { LessonTopicSelect } from '../components/ui/LessonTopicSelect/LessonTopicSelect';
@@ -180,22 +180,6 @@ export const TeacherGroupDetail: React.FC = () => {
     setAttendanceTopic(newLesson.title);
     try {
       localStorage.setItem(`group_lessons_${groupId}`, JSON.stringify(updated));
-      if (materialSubtab === 'uyga') {
-        const existingHw = localStorage.getItem('all_teacher_homeworks');
-        const parsedHw = existingHw ? JSON.parse(existingHw) : [];
-        const hwItem = {
-          id: newLesson.id,
-          groupId: groupId,
-          groupName: group?.name || 'Guruh',
-          courseName: group?.course?.name,
-          title: newLesson.title,
-          desc: newLesson.desc,
-          deadline: newLesson.deadline || 'Muddati belgilanmagan',
-          file: newLesson.file,
-          createdAt: newLesson.createdAt,
-        };
-        localStorage.setItem('all_teacher_homeworks', JSON.stringify([hwItem, ...parsedHw]));
-      }
     } catch {
       // ignore
     }
@@ -258,10 +242,7 @@ export const TeacherGroupDetail: React.FC = () => {
   // Date and Time eligibility check
   // 1. Faqat bugungi kun davomatini ola olishi kerak
   const isToday = selectedDate === todayTashkent;
-  // 2. Dars boshlangandan yarim soatdan keyin davomat ololmasligi kerak
-  const timeEligibility = useMemo(() => {
-    return checkAttendanceTimeEligibility(selectedDate, group);
-  }, [selectedDate, group]);
+  const timeEligibility = useMemo(() => checkAttendanceDate(selectedDate), [selectedDate]);
 
   // Can initial attendance be taken?
   const canTakeInitialAttendance = isToday && !hasSavedAttendance && timeEligibility.canTakeAttendance;
