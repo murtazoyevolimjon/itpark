@@ -41,7 +41,7 @@ export const Groups: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
-  const [deleteGroupId, setDeleteGroupId] = useState<string | null>(null);
+  const [groupToDelete, setGroupToDelete] = useState<Group | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -120,10 +120,16 @@ export const Groups: React.FC = () => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => groupsApi.delete(id),
-    onSuccess: () => {
-      success('Guruh o\'chirildi');
-      setDeleteGroupId(null);
+    mutationFn: (id: string) => groupsApi.deleteWithStudents(id),
+    onSuccess: (res) => {
+      success(
+        `Guruh o'chirildi. O'chirilgan talabalar: ${res.deletedStudents} ta` +
+          (res.keptStudents ? `, boshqa guruhda qolganlari: ${res.keptStudents} ta` : '')
+      );
+      setGroupToDelete(null);
+      ['students', 'studentsSelect', 'dashboardStats', 'attendanceGroups', 'attendanceStats', 'payments'].forEach((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] })
+      );
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['groupsSelect'] });
       queryClient.invalidateQueries({ queryKey: ['group'] });
@@ -301,7 +307,7 @@ export const Groups: React.FC = () => {
             title={t('delete')}
             onClick={(e) => {
               e.stopPropagation();
-              setDeleteGroupId(row.id);
+              setGroupToDelete(row);
             }}
           >
             <Trash2 size={14} />
@@ -435,21 +441,29 @@ export const Groups: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       <Modal
-        isOpen={!!deleteGroupId}
-        onClose={() => setDeleteGroupId(null)}
+        isOpen={!!groupToDelete}
+        onClose={() => setGroupToDelete(null)}
         title={t('delete')}
       >
-        <p style={{ marginBottom: '20px', color: 'var(--text-muted)' }}>
-          {t('confirm')}?
-        </p>
+        <div style={{ marginBottom: '20px', color: 'var(--text-muted)', fontSize: '14px', lineHeight: 1.6 }}>
+          <p style={{ margin: '0 0 8px 0' }}>
+            <strong style={{ color: 'var(--text)' }}>{groupToDelete?.name}</strong> guruhi va undagi{' '}
+            <strong style={{ color: 'var(--text)' }}>{(groupToDelete as any)?._count?.studentGroups ?? 0} ta talaba</strong>{' '}
+            davomati va to&apos;lovlari bilan birga butunlay o&apos;chiriladi.
+          </p>
+          <p style={{ margin: '0 0 8px 0' }}>
+            Boshqa guruhda ham o&apos;qiydigan talabalar o&apos;chmaydi, faqat shu guruhdan chiqadi.
+          </p>
+          <p style={{ margin: 0, color: '#ef4444', fontWeight: 600 }}>Buni ortga qaytarib bo&apos;lmaydi.</p>
+        </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-          <Button variant="secondary" onClick={() => setDeleteGroupId(null)}>
+          <Button variant="secondary" onClick={() => setGroupToDelete(null)}>
             {t('no')}
           </Button>
           <Button
             variant="danger"
             isLoading={deleteMutation.isPending}
-            onClick={() => deleteGroupId && deleteMutation.mutate(deleteGroupId)}
+            onClick={() => groupToDelete && deleteMutation.mutate(groupToDelete.id)}
           >
             {t('delete')}
           </Button>

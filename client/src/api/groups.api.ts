@@ -18,8 +18,11 @@ export const groupsApi = {
     const res = await api.patch(`/groups/${id}`, data);
     return res.data;
   },
-  delete: async (id: string) => {
-    const res = await api.delete(`/groups/${id}`);
+  /** Deletes the group with its attendance and the students who study only in it */
+  deleteWithStudents: async (
+    id: string
+  ): Promise<{ success: boolean; deletedStudents: number; keptStudents: number }> => {
+    const res = await api.delete(`/groups/${id}`, { params: { withStudents: true } });
     return res.data;
   },
   removeStudent: async (groupId: string, studentId: string) => {
