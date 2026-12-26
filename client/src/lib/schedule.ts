@@ -60,7 +60,7 @@ export function validateSlot(slot: Partial<ScheduleSlot>): string | null {
     return "Dars vaqti noto'g'ri kiritilgan";
   }
   if (end <= start) {
-    return "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak";
+    return `Tugash vaqti (${slot.endTime}) boshlanish vaqtidan (${slot.startTime}) keyin bo'lishi kerak`;
   }
   return null;
 }

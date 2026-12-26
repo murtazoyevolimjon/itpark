@@ -8,6 +8,7 @@ import { Table, Column } from '../components/ui/Table/Table';
 import { Button } from '../components/ui/Button/Button';
 import { Modal } from '../components/ui/Modal/Modal';
 import { Input } from '../components/ui/Input/Input';
+import { TimeInput } from '../components/ui/TimeInput/TimeInput';
 import { Select } from '../components/ui/Select/Select';
 import { Checkbox } from '../components/ui/Checkbox/Checkbox';
 import { Badge } from '../components/ui/Badge/Badge';
@@ -20,6 +21,9 @@ import { coursesApi } from '../api/courses.api';
 import { teachersApi } from '../api/teachers.api';
 import { roomsApi } from '../api/rooms.api';
 import { Group, GroupDay } from '../types';
+import { timeToMinutes, validateSlot } from '../lib/schedule';
+import { formatDate } from '../utils/formatDate';
+import { normalizeTime } from '../utils/timeInput';
 
 export const Groups: React.FC = () => {
   const router = useRouter();
@@ -206,8 +210,12 @@ export const Groups: React.FC = () => {
       error("Xonani tanlang (agar xona mavjud bo'lmasa, Xonalar bo'limida xona qo'shing)");
       return;
     }
-    if (formData.days.length === 0) {
-      error('Kamida bitta dars kunini tanlang');
+    // Enter submits the form without leaving the field, so finish a value like "9:30" here too
+    const startTime = normalizeTime(formData.startTime);
+    const endTime = normalizeTime(formData.endTime);
+    const slotError = validateSlot({ days: formData.days, startTime, endTime });
+    if (slotError) {
+      error(slotError);
       return;
     }
 
@@ -216,8 +224,17 @@ export const Groups: React.FC = () => {
       courseId,
       teacherId,
       roomId,
+      startTime,
+      endTime,
     });
   };
+
+  const startMinutes = timeToMinutes(formData.startTime);
+  const endMinutes = timeToMinutes(formData.endTime);
+  const endTimeError =
+    startMinutes !== null && endMinutes !== null && endMinutes <= startMinutes
+      ? validateSlot({ days: ['DUSH'], startTime: formData.startTime, endTime: formData.endTime }) || undefined
+      : undefined;
 
   const columns: Column<Group>[] = [
     {
@@ -404,19 +421,18 @@ export const Groups: React.FC = () => {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <Input
+            <TimeInput
               label={t('startTime')}
-              type="time"
               required
               value={formData.startTime}
-              onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+              onChange={(startTime) => setFormData((prev) => ({ ...prev, startTime }))}
             />
-            <Input
+            <TimeInput
               label={t('endTime')}
-              type="time"
+              error={endTimeError}
               required
               value={formData.endTime}
-              onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+              onChange={(endTime) => setFormData((prev) => ({ ...prev, endTime }))}
             />
           </div>
 
@@ -425,6 +441,7 @@ export const Groups: React.FC = () => {
             type="date"
             required
             value={formData.startDate}
+            helperText={formData.startDate ? formatDate(formData.startDate) : undefined}
             onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
           />
 

@@ -1418,7 +1418,7 @@ export const GroupDetail: React.FC = () => {
                               {att.note || '-'}
                             </td>
                             <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontSize: '12.5px' }}>
-                              {att.createdAt ? new Date(att.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                              {att.createdAt ? new Date(att.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '-'}
                             </td>
                           </tr>
                         );

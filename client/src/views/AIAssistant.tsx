@@ -103,7 +103,7 @@ export const AIAssistant: React.FC = () => {
         id: 'welcome',
         sender: 'ai',
         text: welcomeText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
       },
     ]);
   }, [role]);
@@ -179,7 +179,7 @@ export const AIAssistant: React.FC = () => {
           id: Date.now().toString(),
           sender: 'ai',
           text: resText,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
         },
       ]);
     },
@@ -197,7 +197,7 @@ export const AIAssistant: React.FC = () => {
       id: Date.now().toString(),
       sender: 'user',
       text: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     };
 
     setMessages((prev) => [...prev, userMsg]);

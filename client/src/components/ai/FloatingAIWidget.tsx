@@ -127,7 +127,7 @@ export const FloatingAIWidget: React.FC = () => {
           role: 'assistant',
           content: `Assalomu alaykum! Men EDU CRM AI yordamchisiman.\nSiz hozir "${context.label}" bo'limidasiz. Qanday ma'lumot tahlilini xohlaysiz? Quyidagi tayyor tugmalardan foydalanishingiz yoki savol yozishingiz mumkin.`,
           source: 'builtin_engine',
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
         },
       ]);
       setTimeout(() => inputRef.current?.focus(), 250);
@@ -149,7 +149,7 @@ export const FloatingAIWidget: React.FC = () => {
       id: Date.now().toString(),
       role: 'user',
       content: questionToSend || (specificTask === 'dashboard_summary' ? 'Umumiy xulosa' : context.label + ' tahlili'),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -167,7 +167,7 @@ export const FloatingAIWidget: React.FC = () => {
         role: 'assistant',
         content: typeof res?.result === 'string' ? res.result : (res?.result ? JSON.stringify(res.result, null, 2) : "Ma'lumot topilmadi."),
         source: res.source,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
       };
 
       setMessages((prev) => [...prev, aiMsg]);
@@ -178,7 +178,7 @@ export const FloatingAIWidget: React.FC = () => {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
           content: `Xatolik yuz berdi: ${err?.response?.data?.message || err?.message || 'Tizim bilan aloqa uzildi'}`,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
         },
       ]);
     } finally {

@@ -53,6 +53,11 @@ input, select, textarea {
   max-width: 100%;
 }
 
+/* Native date pickers: light icon and calendar in dark mode */
+[data-theme="dark"] input[type="date"] {
+  color-scheme: dark;
+}
+
 /* Long unbroken text (logins, emails, ids) must wrap instead of overflowing */
 h1, h2, h3, h4, p, span, label, td, li {
   overflow-wrap: anywhere;
