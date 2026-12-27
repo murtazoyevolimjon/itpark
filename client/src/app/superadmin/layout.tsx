@@ -12,5 +12,13 @@ export default function SuperAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <SuperAdminProvider>{children}</SuperAdminProvider>;
+  return (
+    <SuperAdminProvider>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+      {children}
+    </SuperAdminProvider>
+  );
 }

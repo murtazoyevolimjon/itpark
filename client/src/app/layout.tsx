@@ -102,8 +102,8 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: '/crm-logo.png',
-    shortcut: '/crm-logo.png',
+    icon: '/crm-logo-small.png',
+    shortcut: '/crm-logo-small.png',
     apple: '/crm-logo.png',
   },
   category: 'technology',
@@ -195,12 +195,6 @@ export default function RootLayout({
   return (
     <html lang="uz" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
