@@ -1,0 +1,71 @@
+.stage {
+  position: relative;
+  color: #0a1d3f;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.stage small { display: block; color: #53637d; font-size: 13px; }
+
+/* ---------- Dashboard ---------- */
+.window {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  margin-right: 84px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 40px 80px -20px rgba(1, 8, 26, 0.75);
+}
+.side { padding: 20px 10px; background: #f3f6fb; border-right: 1px solid #e4eaf4; }
+.side b { display: block; padding: 0 10px 16px; font-size: 15px; }
+.side span { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 8px; color: #41516b; font-weight: 500; }
+.side svg { flex: none; }
+.side span:first-of-type { background: #1f5eff; color: #fff; }
+
+.main { padding: 20px 116px 28px 22px; }
+.stats { display: grid; grid-template-columns: 1fr 1.25fr 0.8fr; gap: 16px; }
+.stats b { display: block; font-size: 24px; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.debt b { color: #c8283c; }
+.chart { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e4eaf4; }
+.chart p { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+.chart svg { display: block; width: 100%; height: auto; }
+.lessons { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e4eaf4; }
+.lessons p { margin-bottom: 4px; font-weight: 600; }
+.lessons div { display: flex; gap: 14px; padding: 8px 0; }
+.lessons div + div { border-top: 1px solid #eef2f8; }
+.lessons b { width: 42px; }
+.lessons span { flex: 1; }
+.lessons em { color: #12784a; font-style: normal; font-weight: 600; }
+
+/* ---------- Teacher's phone ---------- */
+.phone {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  width: 186px;
+  padding: 7px;
+  border-radius: 30px;
+  background: #0c1220;
+  box-shadow: 0 0 0 1px #48546b, 0 30px 60px -12px rgba(1, 8, 26, 0.7);
+}
+.screen { padding: 20px 14px 18px; border-radius: 23px; background: #fff; }
+.screen p { margin-bottom: 8px; }
+.screen p b { font-size: 16px; }
+.screen div { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid #eef2f8; }
+.screen i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; }
+.came { background: #d8f3e4; color: #0f6a40; }
+.late { background: #ffedc7; color: #7d5200; }
+.missed { background: #fde0e3; color: #b01e31; }
+
+@media (max-width: 1160px) and (min-width: 961px), (max-width: 640px) {
+  .window { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+}
+@media (max-width: 640px) {
+  .window { margin-right: 32px; }
+  .main { padding: 18px 124px 24px 16px; }
+  .stats { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .stats b { font-size: 20px; }
+  .phone { width: 148px; top: 30px; }
+  .screen { padding: 16px 11px; }
+}

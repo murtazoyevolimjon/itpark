@@ -25,7 +25,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../ui/Toast/Toast';
 import { useLanguage, Language } from '../../hooks/useLanguage';
 import { LANDING_TEXT } from './landingText';
-import { Scene } from './Scene';
+import { ProductPreview } from './ProductPreview';
 import styles from './LandingPage.module.css';
 
 // Served from our own domain; Cyrillic is downloaded only when Russian is on the screen
@@ -42,12 +42,6 @@ const INSTAGRAM_URL = 'https://instagram.com/murtazoyev0limjon';
 const PHONE_TEL = 'tel:+998885790309';
 const PHONE_TEXT = '+998 88 579 03 09';
 
-const SKIES = ['morning', 'day', 'evening', 'night'] as const;
-
-/** Picks the sky by the visitor's clock before the first paint, so the colours never jump. */
-const SKY_SCRIPT =
-  "(function(){var h=new Date().getHours();document.documentElement.setAttribute('data-sky',h<5||h>19?'night':h<10?'morning':h<17?'day':'evening')})()";
-
 export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = false }) => {
   const router = useRouter();
   const { loginWithCredentials, isAuthenticated, user } = useAuth();
@@ -63,10 +57,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
   const loginRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Same rule as SKY_SCRIPT: inline scripts do not run when the page is opened by in-app navigation
-    const h = new Date().getHours();
-    document.documentElement.setAttribute('data-sky', h < 5 || h > 19 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'evening');
-
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -114,8 +104,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
 
   return (
     <div className={`${styles.page} ${font.className}`}>
-      <script dangerouslySetInnerHTML={{ __html: SKY_SCRIPT }} />
-
       <header className={`${styles.nav} ${scrolled ? styles.navScrolled : ''}`}>
         <div className={styles.navInner}>
           <a className={styles.brand} href="#yuqori">
@@ -146,33 +134,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
 
       <main>
         {/* HERO */}
-        <section className={styles.hero} id="yuqori">
-          <Scene />
-          <div className={`${styles.heroInner} ${initialLoginOpen ? styles.loginFirst : ''}`}>
-            <div className={styles.heroCopy}>
-              <p className={styles.greeting}>
-                {SKIES.map((s, i) => (
-                  <span key={s} className={styles[s]}>{tx.hero.greetings[i]}</span>
-                ))}
-              </p>
-              <h1>
-                {tx.hero.title1}
-                <br />
-                {tx.hero.title2}
-              </h1>
-              <p className={styles.lead}>{tx.hero.sub}</p>
-              <div className={styles.heroActions}>
-                <a className={styles.primaryBtn} href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
-                  <Send size={18} />
-                  {tx.hero.contactCta}
-                </a>
-                <a className={styles.phoneLink} href={PHONE_TEL}>
-                  <Phone size={18} />
-                  {PHONE_TEXT}
-                </a>
-              </div>
+        <section className={`${styles.hero} ${initialLoginOpen ? styles.loginFirst : ''}`} id="yuqori">
+          <div className={styles.heroCopy}>
+            <h1>{tx.hero.title}</h1>
+            <p className={styles.lead}>{tx.hero.sub}</p>
+            <div className={styles.heroActions}>
+              <a className={styles.primaryBtn} href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
+                <Send size={18} />
+                {tx.hero.contactCta}
+              </a>
+              <a className={styles.phoneLink} href={PHONE_TEL}>
+                <Phone size={18} />
+                {PHONE_TEXT}
+              </a>
             </div>
+            <ProductPreview text={tx.preview} />
+          </div>
 
+          <div className={styles.loginPane}>
             <div className={styles.loginCard} id="kirish">
               <h2>{tx.form.title}</h2>
               {isAuthenticated ? (
@@ -242,7 +221,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
                 const Icon = FEATURE_ICONS[i];
                 return (
                   <article key={f.t}>
-                    <span className={styles.featureIcon}><Icon size={24} /></span>
+                    <Icon size={28} strokeWidth={1.75} />
                     <h3>{f.t}</h3>
                     <p>{f.d}</p>
                   </article>
@@ -252,44 +231,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
           </div>
         </section>
 
-        {/* PRODUCT PREVIEW on tiles */}
-        <section className={styles.tileBand}>
-          <div className={styles.inner}>
-            <div className={styles.preview}>
-              <aside className={styles.previewSide}>
-                <b>EDU CRM</b>
-                {tx.preview.menu.map((m) => <span key={m}>{m}</span>)}
-              </aside>
-              <div className={styles.previewMain}>
-                <div className={styles.previewStats}>
-                  <div><small>{tx.preview.students}</small><b>1 248</b></div>
-                  <div><small>{tx.preview.attendance}</small><b>92%</b></div>
-                  <div><small>{tx.preview.revenue}</small><b>186 400 000</b></div>
-                  <div className={styles.previewWarn}><small>{tx.preview.debtors}</small><b>37</b></div>
-                </div>
-                <div className={styles.previewChart}>
-                  <small>{tx.preview.chart}</small>
-                  <div className={styles.bars}>
-                    {tx.preview.days.map((d, i) => {
-                      const value = [88, 91, 86, 94, 90, 92][i];
-                      return (
-                        <div key={d}>
-                          <b>{value}%</b>
-                          <i style={{ height: `${(value - 70) * 4.2}px` }} />
-                          <span>{d}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <p className={styles.previewNote}>{tx.preview.sample}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* ROLES */}
-        <section className={styles.section} id="rollar">
+        <section className={`${styles.section} ${styles.rolesBand}`} id="rollar">
           <div className={styles.inner}>
             <h2>{tx.rolesTitle}</h2>
             <div className={styles.roleGrid}>
@@ -308,7 +251,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
         </section>
 
         {/* HOW */}
-        <section className={`${styles.section} ${styles.howBand}`} id="boshlash">
+        <section className={styles.section} id="boshlash">
           <div className={styles.inner}>
             <h2>{tx.howTitle}</h2>
             <ol className={styles.steps}>
@@ -324,7 +267,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ initialLoginOpen = fal
         </section>
 
         {/* FAQ */}
-        <section className={styles.section} id="savollar">
+        <section className={`${styles.section} ${styles.faqBand}`} id="savollar">
           <div className={`${styles.inner} ${styles.faqLayout}`}>
             <h2>{tx.faqTitle}</h2>
             <div>

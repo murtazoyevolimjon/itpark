@@ -3,9 +3,7 @@ export type LandingLang = 'uz' | 'en' | 'ru';
 const uz = {
   nav: { features: 'Imkoniyatlar', roles: 'Kimlar uchun', how: 'Qanday boshlanadi', faq: 'Savollar', contact: 'Aloqa', login: 'Kirish', open: 'Panelga o\'tish' },
   hero: {
-    greetings: ['Xayrli tong!', 'Xayrli kun!', 'Xayrli kech!', 'Xayrli tun!'],
-    title1: 'Siz bilim bering.',
-    title2: "Qolganini bizga qo'ying.",
+    title: "O'quv markazingiz to'liq nazorat ostida",
     sub: "O'quv markazingizdagi o'quvchilar, guruhlar, davomat va to'lovlar bitta joyda. Qog'oz ish kamayadi, vaqtingiz o'quvchilarga qoladi.",
     contactCta: 'Markazimga ulash',
   },
@@ -29,10 +27,10 @@ const uz = {
     already: 'Siz tizimga kirgansiz',
   },
   preview: {
-    sample: "Namuna ma'lumotlar",
     students: 'Talabalar',
-    attendance: 'Bugungi davomat',
+    lessons: "Bugungi darslar",
     revenue: 'Oylik tushum',
+    revenueValue: '186,4 mln',
     debtors: 'Qarzdorlar',
     menu: ['Bosh sahifa', 'Guruhlar', 'Davomat', "To'lovlar"],
     chart: "Haftalik davomat",
@@ -87,9 +85,7 @@ const uz = {
 const en: typeof uz = {
   nav: { features: 'Features', roles: 'Who it is for', how: 'How to start', faq: 'FAQ', contact: 'Contact', login: 'Log in', open: 'Open dashboard' },
   hero: {
-    greetings: ['Good morning!', 'Good afternoon!', 'Good evening!', 'Good evening!'],
-    title1: 'You teach.',
-    title2: 'Leave the rest to us.',
+    title: "Your learning center, fully under control",
     sub: 'The students, groups, attendance and payments of your learning center in one place. Less paperwork, more time for your students.',
     contactCta: 'Connect my center',
   },
@@ -113,10 +109,10 @@ const en: typeof uz = {
     already: 'You are signed in',
   },
   preview: {
-    sample: 'Sample data',
     students: 'Students',
-    attendance: "Today's attendance",
+    lessons: "Today's lessons",
     revenue: 'Monthly revenue',
+    revenueValue: '186.4M',
     debtors: 'Debtors',
     menu: ['Home', 'Groups', 'Attendance', 'Payments'],
     chart: 'Weekly attendance',
@@ -171,9 +167,7 @@ const en: typeof uz = {
 const ru: typeof uz = {
   nav: { features: 'Возможности', roles: 'Для кого', how: 'Как начать', faq: 'Вопросы', contact: 'Контакты', login: 'Войти', open: 'Открыть панель' },
   hero: {
-    greetings: ['Доброе утро!', 'Добрый день!', 'Добрый вечер!', 'Доброй ночи!'],
-    title1: 'Вы даёте знания.',
-    title2: 'Остальное сделаем мы.',
+    title: "Ваш учебный центр под полным контролем",
     sub: 'Ученики, группы, посещаемость и платежи вашего учебного центра в одном месте. Меньше бумаг, больше времени для учеников.',
     contactCta: 'Подключить мой центр',
   },
@@ -197,10 +191,10 @@ const ru: typeof uz = {
     already: 'Вы уже вошли в систему',
   },
   preview: {
-    sample: 'Пример данных',
     students: 'Ученики',
-    attendance: 'Посещаемость сегодня',
+    lessons: "Уроки сегодня",
     revenue: 'Доход за месяц',
+    revenueValue: '186,4 млн',
     debtors: 'Должники',
     menu: ['Главная', 'Группы', 'Посещаемость', 'Платежи'],
     chart: 'Посещаемость за неделю',
